@@ -1,5 +1,5 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
-import { ScrollView, View } from '@ng-native/components';
+import { KeyboardAvoidingView, ScrollView, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import type { ApplicationStatus, WorkMode } from '../../shared/models/application-status.ts';
@@ -18,6 +18,7 @@ import {
   selector: 'app-application-form-page',
   imports: [
     NativeHeader,
+    KeyboardAvoidingView,
     ScrollView,
     TabSafeAreaView,
     UiButton,
@@ -29,6 +30,7 @@ import {
   template: `
     <native-header [title]="id() ? 'Editar postulación' : 'Nueva postulación'" />
     <tab-safe-area-view class="screen" [edges]="['bottom']">
+      <keyboard-avoiding-view class="screen" behavior="padding">
       <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
         <view class="body">
           @if (loadError()) {
@@ -66,6 +68,7 @@ import {
           }
         </view>
       </scroll-view>
+      </keyboard-avoiding-view>
     </tab-safe-area-view>
   `,
   styles: `

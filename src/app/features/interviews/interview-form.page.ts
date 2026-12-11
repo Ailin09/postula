@@ -1,5 +1,5 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
-import { ScrollView, View } from '@ng-native/components';
+import { KeyboardAvoidingView, ScrollView, View } from '@ng-native/components';
 import { Dialogs } from '@ng-native/device';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { ApplicationRepository } from '../../core/repositories/application.repository.ts';
@@ -22,6 +22,7 @@ import {
   selector: 'app-interview-form-page',
   imports: [
     NativeHeader,
+    KeyboardAvoidingView,
     ScrollView,
     TabSafeAreaView,
     UiButton,
@@ -33,6 +34,7 @@ import {
   template: `
     <native-header [title]="id() ? 'Editar entrevista' : 'Nueva entrevista'" />
     <tab-safe-area-view class="screen" [edges]="['bottom']">
+      <keyboard-avoiding-view class="screen" behavior="padding">
       <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
         <view class="body">
           @if (appChoices().length === 0) {
@@ -94,6 +96,7 @@ import {
           }
         </view>
       </scroll-view>
+      </keyboard-avoiding-view>
     </tab-safe-area-view>
   `,
   styles: `

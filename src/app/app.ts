@@ -1,14 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { SafeAreaProvider } from '@ng-native/components';
 import { ColorScheme, StatusBar } from '@ng-native/device';
+import { Notifications } from '@ng-native/expo/notifications';
 import { NativeStackOutlet } from '@ng-native/router';
 
 /**
  * App shell: native stack outlet under a safe-area provider.
- * Tab bar and feature stubs live under the route tree.
- *
- * Theme tokens are written in this file's `styles` (Angular Native evaluates
- * `styles`/`host` at build time and rejects values imported from other files).
+ * Theme tokens live in this file's `styles` (Angular Native forbids imported values there).
  */
 @Component({
   imports: [NativeStackOutlet, SafeAreaProvider],
@@ -44,9 +43,25 @@ import { NativeStackOutlet } from '@ng-native/router';
   `,
 })
 export class App {
+  private readonly notifications = inject(Notifications);
+  private readonly router = inject(Router);
+
   constructor() {
-    // Brand is dark-first; lock scheme so chrome (tabs/headers) matches tokens.
     inject(ColorScheme).set('dark');
     inject(StatusBar).set({ style: 'light' });
+
+    // Route once when a notification is tapped (including cold start).
+    effect(() => {
+      const tapped = this.notifications.take();
+      if (!tapped) {
+        return;
+      }
+      const data = tapped.notification.request.content.data as
+        | { url?: string }
+        | undefined;
+      if (data?.url) {
+        void this.router.navigateByUrl(data.url);
+      }
+    });
   }
 }

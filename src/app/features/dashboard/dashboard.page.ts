@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
+import { InterviewReminderService } from '../../core/services/interview-reminder.service.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
@@ -200,6 +201,7 @@ import {
 export class DashboardPage implements OnInit {
   protected readonly store = inject(JobSearchStore);
   protected readonly nav = inject(NativeNavigation);
+  private readonly reminders = inject(InterviewReminderService);
   protected readonly greeting = greetingForNow();
   protected readonly formatDateTime = formatDateTime;
   protected readonly typeLabel = (t: keyof typeof interviewTypeLabels) =>
@@ -208,7 +210,9 @@ export class DashboardPage implements OnInit {
     interviewModalityLabels[m];
   protected readonly statusMeta = statusMeta;
 
-  ngOnInit(): void {
-    void this.store.refreshAll();
+  async ngOnInit(): Promise<void> {
+    await this.store.refreshAll();
+    // One-shot reconcile of local notification schedule with SQLite (graceful if denied).
+    await this.reminders.syncAll(this.store.interviews());
   }
 }

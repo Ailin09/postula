@@ -17,6 +17,8 @@ import { ApplicationRepository } from '../repositories/application.repository.ts
 import { InterviewRepository } from '../repositories/interview.repository.ts';
 import { AnalyticsService } from './analytics.service.ts';
 import { DemoDataService } from './demo-data.service.ts';
+import { HapticService } from './haptic.service.ts';
+import { InterviewReminderService } from './interview-reminder.service.ts';
 
 /**
  * App-facing facade: loads lists into signals and runs mutations with validation.
@@ -27,6 +29,8 @@ export class JobSearchStore {
   private readonly interviewsRepo = inject(InterviewRepository);
   private readonly analyticsService = inject(AnalyticsService);
   private readonly demo = inject(DemoDataService);
+  private readonly haptics = inject(HapticService);
+  private readonly reminders = inject(InterviewReminderService);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -75,9 +79,20 @@ export class JobSearchStore {
       this.error.set(
         e instanceof Error ? e.message : 'No se pudieron cargar los datos.',
       );
+      this.haptics.error();
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private noteSuccess(message: string): void {
+    this.success.set(message);
+    this.haptics.success();
+  }
+
+  private noteError(message: string): void {
+    this.error.set(message);
+    this.haptics.error();
   }
 
   async setFilters(partial: ApplicationFilters): Promise<void> {
@@ -106,16 +121,16 @@ export class JobSearchStore {
   ): Promise<JobApplication | null> {
     const errors = validateJobApplication(input);
     if (hasErrors(errors)) {
-      this.error.set(Object.values(errors)[0] ?? 'Revisá el formulario.');
+      this.noteError(Object.values(errors)[0] ?? 'Revisá el formulario.');
       return null;
     }
     try {
       const created = await this.applicationsRepo.create(input);
-      this.success.set('Postulación guardada.');
+      this.noteSuccess('Postulación guardada.');
       await this.refreshAll();
       return created;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo guardar la postulación.',
       );
       return null;
@@ -128,16 +143,16 @@ export class JobSearchStore {
   ): Promise<JobApplication | null> {
     const errors = validateJobApplication(input);
     if (hasErrors(errors)) {
-      this.error.set(Object.values(errors)[0] ?? 'Revisá el formulario.');
+      this.noteError(Object.values(errors)[0] ?? 'Revisá el formulario.');
       return null;
     }
     try {
       const updated = await this.applicationsRepo.update(id, input);
-      this.success.set('Postulación actualizada.');
+      this.noteSuccess('Postulación actualizada.');
       await this.refreshAll();
       return updated;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo actualizar.',
       );
       return null;
@@ -150,11 +165,11 @@ export class JobSearchStore {
   ): Promise<JobApplication | null> {
     try {
       const updated = await this.applicationsRepo.changeStatus(id, status);
-      this.success.set('Estado actualizado.');
+      this.noteSuccess('Estado actualizado.');
       await this.refreshAll();
       return updated;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo cambiar el estado.',
       );
       return null;
@@ -164,11 +179,11 @@ export class JobSearchStore {
   async archiveApplication(id: string, archived = true): Promise<boolean> {
     try {
       await this.applicationsRepo.setArchived(id, archived);
-      this.success.set(archived ? 'Postulación archivada.' : 'Restaurada.');
+      this.noteSuccess(archived ? 'Postulación archivada.' : 'Restaurada.');
       await this.refreshAll();
       return true;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo archivar.',
       );
       return false;
@@ -177,12 +192,16 @@ export class JobSearchStore {
 
   async deleteApplication(id: string): Promise<boolean> {
     try {
+      const linked = await this.interviewsRepo.listByApplication(id);
+      for (const interview of linked) {
+        await this.reminders.cancelInterview(interview.id);
+      }
       await this.applicationsRepo.delete(id);
-      this.success.set('Postulación eliminada.');
+      this.noteSuccess('Postulación eliminada.');
       await this.refreshAll();
       return true;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo eliminar.',
       );
       return false;
@@ -192,16 +211,22 @@ export class JobSearchStore {
   async createInterview(input: InterviewInput): Promise<Interview | null> {
     const errors = validateInterview(input);
     if (hasErrors(errors)) {
-      this.error.set(Object.values(errors)[0] ?? 'Revisá el formulario.');
+      this.noteError(Object.values(errors)[0] ?? 'Revisá el formulario.');
       return null;
     }
     try {
       const created = await this.interviewsRepo.create(input);
-      this.success.set('Entrevista guardada.');
+      await this.reminders.syncInterview(created);
+      const reminderNote = this.reminders.lastMessage();
+      this.noteSuccess(
+        reminderNote
+          ? `Entrevista guardada. ${reminderNote}`
+          : 'Entrevista guardada.',
+      );
       await this.refreshAll();
       return created;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo guardar la entrevista.',
       );
       return null;
@@ -214,16 +239,22 @@ export class JobSearchStore {
   ): Promise<Interview | null> {
     const errors = validateInterview(input);
     if (hasErrors(errors)) {
-      this.error.set(Object.values(errors)[0] ?? 'Revisá el formulario.');
+      this.noteError(Object.values(errors)[0] ?? 'Revisá el formulario.');
       return null;
     }
     try {
       const updated = await this.interviewsRepo.update(id, input);
-      this.success.set('Entrevista actualizada.');
+      await this.reminders.syncInterview(updated);
+      const reminderNote = this.reminders.lastMessage();
+      this.noteSuccess(
+        reminderNote
+          ? `Entrevista actualizada. ${reminderNote}`
+          : 'Entrevista actualizada.',
+      );
       await this.refreshAll();
       return updated;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo actualizar la entrevista.',
       );
       return null;
@@ -232,12 +263,13 @@ export class JobSearchStore {
 
   async deleteInterview(id: string): Promise<boolean> {
     try {
+      await this.reminders.cancelInterview(id);
       await this.interviewsRepo.delete(id);
-      this.success.set('Entrevista eliminada.');
+      this.noteSuccess('Entrevista eliminada.');
       await this.refreshAll();
       return true;
     } catch (e) {
-      this.error.set(
+      this.noteError(
         e instanceof Error ? e.message : 'No se pudo eliminar la entrevista.',
       );
       return false;
