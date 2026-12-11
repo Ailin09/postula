@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "POSTULA",
+    "slug": "postula",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#17191D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "scheme": "postula",
+    "extra": {
+      "router": {
+        "root": "src/app"
+      }
+    },
+    "plugins": ["@ng-native/metro"]
+  }
+}
