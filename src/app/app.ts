@@ -30,6 +30,11 @@ import { NativeStackOutlet } from '@ng-native/router';
       --postula-success: #66b58a;
       --postula-alert: #e47777;
       --postula-border: #45474b;
+      --postula-font-title: 28px;
+      --postula-font-section: 22px;
+      --postula-font-subtitle: 17px;
+      --postula-font-body: 16px;
+      --postula-font-meta: 14px;
       background-color: var(--postula-bg);
     }
     .root {

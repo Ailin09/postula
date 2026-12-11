@@ -1,9 +1,9 @@
 /**
  * POSTULA design tokens from the master prompt palette.
  *
- * CSS custom properties that mirror these values live inline in `app.ts` `styles`
- * (Angular Native forbids importing values into a component's `styles`/`host`).
- * Use this object for TypeScript call sites (tab defaults, status colors, etc.).
+ * CSS custom properties that mirror these values (plus type scale vars) live inline
+ * in `app.ts` `styles` — Angular Native forbids importing values into a component's
+ * `styles`/`host`. Use this object for TypeScript call sites (tab defaults, status colors).
  */
 export const postulaTokens = {
   background: '#17191D',
