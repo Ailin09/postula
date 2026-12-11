@@ -1,10 +1,19 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
-import { NativeHeader, TabSafeAreaView } from '@ng-native/router';
+import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
+import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiCard } from '../../shared/components/ui-card.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
+import { UiStatusChip } from '../../shared/components/ui-status-chip.ts';
+import { formatDateTime, greetingForNow } from '../../shared/utils/format.ts';
+import { statusMeta } from '../../shared/models/status-meta.ts';
+import {
+  interviewModalityLabels,
+  interviewTypeLabels,
+} from '../../shared/models/interview.ts';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -14,9 +23,11 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
     TabSafeAreaView,
     Text,
     UiButton,
+    UiCard,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
+    UiStatusChip,
     View,
   ],
   template: `
@@ -25,40 +36,104 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
       <scroll-view class="scroll">
         <view class="body">
           <ui-page-header
-            title="Inicio"
-            description="Resumen de tu búsqueda. Los datos reales llegan con la persistencia."
+            [title]="greeting"
+            description="Tu búsqueda laboral, bajo control."
           />
 
-          <ui-section-title label="Estado vacío" />
-          <ui-feedback
-            kind="empty"
-            title="Todavía no hay postulaciones"
-            message="Cuando agregues la primera, acá vas a ver activas, entrevistas y recordatorios."
-          />
+          @if (store.loading()) {
+            <ui-feedback kind="loading" title="Cargando resumen" message="Un segundo…" />
+          } @else if (store.error()) {
+            <ui-feedback kind="error" title="No se pudo cargar" [message]="store.error()!" />
+            <ui-button label="Reintentar" variant="secondary" (pressed)="store.refreshAll()" />
+          } @else {
+            @if (store.success()) {
+              <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
+            }
 
-          <ui-section-title label="Acciones" />
-          <ui-button
-            label="+ Nueva postulación"
-            variant="primary"
-            accessibilityLabel="Crear nueva postulación"
-            (pressed)="saved.set(true)"
-          />
-          <ui-button
-            label="Ver todas"
-            variant="secondary"
-            (pressed)="saved.set(false)"
-          />
+            <view class="stats-row">
+              <view class="stat">
+                <text class="stat-value">{{ store.activeCount() }}</text>
+                <text class="stat-label">Activas</text>
+              </view>
+              <view class="stat">
+                <text class="stat-value">{{ store.upcomingInterviews().length }}</text>
+                <text class="stat-label">Entrevistas</text>
+              </view>
+              <view class="stat">
+                <text class="stat-value">{{ store.pendingReminders().length }}</text>
+                <text class="stat-label">Recordatorios</text>
+              </view>
+            </view>
 
-          @if (saved()) {
-            <ui-section-title label="Feedback" />
-            <ui-feedback
-              kind="success"
-              title="Listo"
-              message="Demo de confirmación al guardar. El CRUD real viene después."
+            <ui-button
+              label="+ Nueva postulación"
+              variant="primary"
+              accessibilityLabel="Crear nueva postulación"
+              (pressed)="nav.push(['/postulaciones', 'nueva'])"
+            />
+
+            <ui-section-title label="Próximas entrevistas" />
+            @if (store.upcomingInterviews().length === 0) {
+              <ui-feedback
+                kind="empty"
+                title="No hay entrevistas próximas"
+                message="Cuando agendes una, va a aparecer acá en orden cronológico."
+              />
+            } @else {
+              @for (item of store.upcomingInterviews(); track item.id) {
+                <ui-card
+                  [interactive]="true"
+                  [accessibilityLabel]="'Abrir entrevista ' + typeLabel(item.interviewType)"
+                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                >
+                  <text class="card-title">{{ typeLabel(item.interviewType) }} · {{ modalityLabel(item.modality) }}</text>
+                  <text class="card-meta">{{ formatDateTime(item.scheduledAt) }}</text>
+                </ui-card>
+              }
+            }
+
+            <ui-section-title label="Recordatorios pendientes" />
+            @if (store.pendingReminders().length === 0) {
+              <text class="muted">Ningún recordatorio programado por ahora. (Las notificaciones del sistema llegan en la fase 5.)</text>
+            } @else {
+              @for (item of store.pendingReminders(); track item.id) {
+                <text class="muted"
+                  >{{ formatDateTime(item.scheduledAt) }} — avisar {{ item.reminderMinutes }} min antes</text
+                >
+              }
+            }
+
+            <ui-section-title label="Recientes" />
+            @if (store.recentApplications().length === 0) {
+              <ui-feedback
+                kind="empty"
+                title="Todavía no hay postulaciones"
+                message="Tocá “+ Nueva postulación” para cargar la primera."
+              />
+            } @else {
+              @for (app of store.recentApplications(); track app.id) {
+                <ui-card
+                  [interactive]="true"
+                  [accessibilityLabel]="'Abrir ' + app.company + ', ' + app.position"
+                  (pressed)="nav.push(['/postulaciones', app.id])"
+                >
+                  <text class="card-title">{{ app.company }}</text>
+                  <text class="card-meta">{{ app.position }}</text>
+                  <ui-status-chip [status]="app.status" />
+                  @if (app.isDemo) {
+                    <text class="demo">Demo</text>
+                  }
+                </ui-card>
+              }
+            }
+
+            <ui-button
+              label="Eliminar datos demo"
+              variant="destructive"
+              accessibilityLabel="Eliminar datos de demostración"
+              (pressed)="store.removeDemoData()"
             />
           }
-
-          <text class="note">Demostración del design system — sin CRUD todavía.</text>
         </view>
       </scroll-view>
     </tab-safe-area-view>
@@ -77,14 +152,63 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
       gap: 14px;
       padding: 20px 20px 32px;
     }
-    .note {
+    .stats-row {
+      flex-direction: row;
+      gap: 10px;
+    }
+    .stat {
+      flex: 1;
+      min-height: 72px;
+      padding: 12px;
+      border-radius: 12px;
+      background-color: var(--postula-surface, #292b30);
+      border-width: 1px;
+      border-color: var(--postula-border, #45474b);
+      gap: 4px;
+    }
+    .stat-value {
+      color: var(--postula-text, #f6f1e8);
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .stat-label {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 14px;
-      margin-top: 8px;
+    }
+    .card-title {
+      color: var(--postula-text, #f6f1e8);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .card-meta {
+      color: var(--postula-text-secondary, #b8b5ae);
+      font-size: 16px;
+    }
+    .muted {
+      color: var(--postula-text-secondary, #b8b5ae);
+      font-size: 14px;
+      line-height: 20px;
+    }
+    .demo {
+      color: var(--postula-accent, #f2a04a);
+      font-size: 13px;
+      font-weight: 700;
     }
   `,
   host: { style: 'flex: 1' },
 })
-export class DashboardPage {
-  protected readonly saved = signal(false);
+export class DashboardPage implements OnInit {
+  protected readonly store = inject(JobSearchStore);
+  protected readonly nav = inject(NativeNavigation);
+  protected readonly greeting = greetingForNow();
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly typeLabel = (t: keyof typeof interviewTypeLabels) =>
+    interviewTypeLabels[t];
+  protected readonly modalityLabel = (m: keyof typeof interviewModalityLabels) =>
+    interviewModalityLabels[m];
+  protected readonly statusMeta = statusMeta;
+
+  ngOnInit(): void {
+    void this.store.refreshAll();
+  }
 }

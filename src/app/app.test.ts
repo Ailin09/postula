@@ -1,25 +1,33 @@
-import { render, screen, userEvent } from '@ng-native/testing';
-import { expect, test } from 'vitest';
+import { openDatabasesWith } from '@ng-native/expo/database';
+import { memoryDatabase, render, screen, userEvent } from '@ng-native/testing';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { App } from './app.ts';
 import { appProviders } from './app.providers.ts';
+import { closePostulaDb } from './core/database/postula-db.ts';
 
-test('shows Inicio design-system demo on the default tab', async () => {
-  await render(App, { providers: appProviders });
+let restore: () => void;
 
-  expect(screen.getByText('POSTULA')).toBeTruthy();
-  expect(screen.getByText('Inicio')).toBeTruthy();
-  expect(screen.getByText('Todavía no hay postulaciones')).toBeTruthy();
-  expect(
-    screen.getByRole('button', { name: 'Crear nueva postulación' }),
-  ).toBeTruthy();
+beforeEach(() => {
+  restore = openDatabasesWith(() => memoryDatabase());
 });
 
-test('primary CTA reveals success feedback on Inicio', async () => {
+afterEach(async () => {
+  await closePostulaDb();
+  restore();
+});
+
+test('shows onboarding when not completed', async () => {
+  await render(App, { providers: appProviders });
+  expect(screen.getByText('POSTULA')).toBeTruthy();
+  expect(screen.getByText('Tu búsqueda, en un solo lugar')).toBeTruthy();
+});
+
+test('can skip onboarding into empty dashboard', async () => {
   await render(App, { providers: appProviders });
 
-  await userEvent
-    .setup()
-    .press(screen.getByRole('button', { name: 'Crear nueva postulación' }));
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Omitir' }));
 
-  expect(screen.getByText('Listo')).toBeTruthy();
+  // Guard + navigation settle after skip.
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.getByRole('button', { name: 'Crear nueva postulación' })).toBeTruthy();
 });

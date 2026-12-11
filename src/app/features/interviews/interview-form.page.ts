@@ -1,0 +1,238 @@
+import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { ScrollView, View } from '@ng-native/components';
+import { Dialogs } from '@ng-native/device';
+import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
+import { ApplicationRepository } from '../../core/repositories/application.repository.ts';
+import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import type {
+  InterviewInput,
+  InterviewModality,
+  InterviewType,
+} from '../../shared/models/interview.ts';
+import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-row.ts';
+import { UiFeedback } from '../../shared/components/ui-feedback.ts';
+import { UiTextField } from '../../shared/components/ui-text-field.ts';
+import {
+  hasErrors,
+  validateInterview,
+} from '../../shared/utils/validation.ts';
+
+@Component({
+  selector: 'app-interview-form-page',
+  imports: [
+    NativeHeader,
+    ScrollView,
+    TabSafeAreaView,
+    UiButton,
+    UiChoiceRow,
+    UiFeedback,
+    UiTextField,
+    View,
+  ],
+  template: `
+    <native-header [title]="id() ? 'Editar entrevista' : 'Nueva entrevista'" />
+    <tab-safe-area-view class="screen" [edges]="['bottom']">
+      <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
+        <view class="body">
+          @if (appChoices().length === 0) {
+            <ui-feedback
+              kind="empty"
+              title="Necesitás una postulación"
+              message="Creá una postulación antes de agendar una entrevista."
+            />
+            <ui-button
+              label="Ir a postulaciones"
+              variant="primary"
+              (pressed)="nav.push(['/postulaciones', 'nueva'])"
+            />
+          } @else {
+            <ui-choice-row
+              label="Postulación"
+              [options]="appChoices()"
+              [(value)]="applicationId"
+            />
+            <ui-text-field
+              label="Fecha y hora (ISO)"
+              [(value)]="scheduledAt"
+              [error]="errors()['scheduledAt'] ?? ''"
+              hint="Ej. 2026-03-20T15:00:00.000Z"
+            />
+            <ui-choice-row label="Tipo" [options]="typeOptions" [(value)]="interviewType" />
+            <ui-choice-row label="Modalidad" [options]="modalityOptions" [(value)]="modality" />
+            <ui-text-field
+              label="Link de la reunión"
+              [(value)]="meetingUrl"
+              [error]="errors()['meetingUrl'] ?? ''"
+              keyboardType="url"
+            />
+            <ui-text-field
+              label="Recordatorio (minutos antes)"
+              [(value)]="reminderMinutes"
+              hint="Se guarda ahora; la notificación local llega en la fase 5."
+              keyboardType="numeric"
+            />
+            <ui-text-field label="Notas" [(value)]="notes" />
+
+            @if (store.error()) {
+              <ui-feedback kind="error" title="Error" [message]="store.error()!" />
+            }
+            @if (store.success()) {
+              <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
+            }
+
+            <ui-button
+              [label]="saving() ? 'Guardando…' : 'Guardar'"
+              variant="primary"
+              [disabled]="saving()"
+              (pressed)="save()"
+            />
+            @if (id()) {
+              <ui-button label="Eliminar" variant="destructive" (pressed)="remove()" />
+            }
+            <ui-button label="Cancelar" variant="secondary" (pressed)="nav.back()" />
+          }
+        </view>
+      </scroll-view>
+    </tab-safe-area-view>
+  `,
+  styles: `
+    :host {
+      flex: 1;
+      background-color: var(--postula-bg, #17191d);
+    }
+    .screen,
+    .scroll {
+      flex: 1;
+      background-color: var(--postula-bg, #17191d);
+    }
+    .body {
+      gap: 14px;
+      padding: 20px 20px 32px;
+    }
+  `,
+  host: { style: 'flex: 1' },
+})
+export class InterviewFormPage implements OnInit {
+  readonly id = input<string | undefined>(undefined);
+  /** From query param via withComponentInputBinding. */
+  readonly applicationIdFromQuery = input<string | undefined>(undefined, {
+    alias: 'applicationId',
+  });
+
+  protected readonly store = inject(JobSearchStore);
+  protected readonly nav = inject(NativeNavigation);
+  private readonly applicationsRepo = inject(ApplicationRepository);
+  private readonly dialogs = inject(Dialogs);
+
+  protected readonly applicationId = signal('');
+  protected readonly scheduledAt = signal('');
+  protected readonly interviewType = signal('rrhh');
+  protected readonly modality = signal('remote');
+  protected readonly meetingUrl = signal('');
+  protected readonly reminderMinutes = signal('60');
+  protected readonly notes = signal('');
+  protected readonly errors = signal<Record<string, string>>({});
+  protected readonly saving = signal(false);
+  protected readonly appChoices = signal<UiChoice[]>([]);
+
+  protected readonly typeOptions = [
+    { value: 'rrhh', label: 'RRHH' },
+    { value: 'tecnica', label: 'Técnica' },
+    { value: 'equipo', label: 'Equipo' },
+    { value: 'final', label: 'Final' },
+    { value: 'otra', label: 'Otra' },
+  ];
+
+  protected readonly modalityOptions = [
+    { value: 'remote', label: 'Remota' },
+    { value: 'hybrid', label: 'Híbrida' },
+    { value: 'onsite', label: 'Presencial' },
+    { value: 'phone', label: 'Teléfono' },
+  ];
+
+  async ngOnInit(): Promise<void> {
+    this.store.clearFeedback();
+    const apps = await this.applicationsRepo.list({ includeArchived: false });
+    const choices = apps.map((a) => ({
+      value: a.id,
+      label: `${a.company} — ${a.position}`,
+    }));
+    this.appChoices.set(choices);
+
+    const fromQuery = this.applicationIdFromQuery();
+    if (fromQuery) {
+      this.applicationId.set(fromQuery);
+    } else if (choices[0]) {
+      this.applicationId.set(choices[0].value);
+    }
+
+    const id = this.id();
+    if (!id) {
+      this.scheduledAt.set(new Date(Date.now() + 86400000).toISOString());
+      return;
+    }
+    const interview = await this.store.getInterview(id);
+    if (!interview) {
+      return;
+    }
+    this.applicationId.set(interview.applicationId);
+    this.scheduledAt.set(interview.scheduledAt);
+    this.interviewType.set(interview.interviewType);
+    this.modality.set(interview.modality);
+    this.meetingUrl.set(interview.meetingUrl ?? '');
+    this.reminderMinutes.set(
+      interview.reminderMinutes != null ? String(interview.reminderMinutes) : '',
+    );
+    this.notes.set(interview.notes ?? '');
+  }
+
+  protected async save(): Promise<void> {
+    const reminderRaw = this.reminderMinutes().trim();
+    const input: InterviewInput = {
+      applicationId: this.applicationId(),
+      scheduledAt: this.scheduledAt(),
+      interviewType: this.interviewType() as InterviewType,
+      modality: this.modality() as InterviewModality,
+      meetingUrl: this.meetingUrl() || null,
+      notes: this.notes() || null,
+      reminderMinutes: reminderRaw ? Number(reminderRaw) : null,
+    };
+    const fieldErrors = validateInterview(input);
+    this.errors.set(fieldErrors);
+    if (hasErrors(fieldErrors)) {
+      return;
+    }
+    this.saving.set(true);
+    try {
+      const id = this.id();
+      const result = id
+        ? await this.store.updateInterview(id, input)
+        : await this.store.createInterview(input);
+      if (result) {
+        await this.nav.replace(['/agenda']);
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  protected async remove(): Promise<void> {
+    const id = this.id();
+    if (!id) {
+      return;
+    }
+    const ok = await this.dialogs.confirm('¿Eliminar entrevista?', {
+      message: 'No se puede deshacer.',
+      confirm: 'Eliminar',
+      cancel: 'Cancelar',
+      destructive: true,
+    });
+    if (!ok) {
+      return;
+    }
+    if (await this.store.deleteInterview(id)) {
+      await this.nav.replace(['/agenda']);
+    }
+  }
+}

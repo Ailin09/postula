@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
 import { NativeHeader, TabSafeAreaView } from '@ng-native/router';
+import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
@@ -26,49 +27,64 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
         <view class="body">
           <ui-page-header
             title="Estadísticas"
-            description="Totales reales vendrán de SQLite. Acá se muestran patrones de error y éxito."
+            description="Solo números reales de tu base local. Sin datos inventados."
           />
 
-          <ui-section-title label="Sin datos" />
-          <ui-feedback
-            kind="empty"
-            title="No hay números todavía"
-            message="Cuando haya postulaciones, vas a ver totales, % de respuesta y evolución mensual."
-          />
+          <ui-button label="Actualizar" variant="secondary" (pressed)="store.refreshAll()" />
 
-          <ui-section-title label="Error / éxito" />
-          <ui-button
-            label="Simular error"
-            variant="secondary"
-            (pressed)="mode.set('error')"
-          />
-          <ui-button
-            label="Simular éxito"
-            variant="primary"
-            (pressed)="mode.set('success')"
-          />
-          <ui-button
-            label="Limpiar demo"
-            variant="destructive"
-            (pressed)="mode.set('none')"
-          />
-
-          @if (mode() === 'error') {
+          @if (store.loading()) {
+            <ui-feedback kind="loading" title="Calculando" />
+          } @else if (store.error()) {
+            <ui-feedback kind="error" title="Error" [message]="store.error()!" />
+          } @else if (!store.analytics() || store.analytics()!.total === 0) {
             <ui-feedback
-              kind="error"
-              title="No se pudieron calcular las estadísticas"
-              message="Revisá la conexión o volvé a intentar. Este mensaje es descriptivo a propósito."
+              kind="empty"
+              title="No hay números todavía"
+              message="Cuando cargues postulaciones, vas a ver totales, % de respuesta y evolución mensual."
             />
-          }
-          @if (mode() === 'success') {
-            <ui-feedback
-              kind="success"
-              title="Estadísticas actualizadas"
-              message="Feedback de éxito accesible: no depende solo del color."
-            />
-          }
+          } @else {
+            <view class="grid">
+              <view class="cell">
+                <text class="value">{{ store.analytics()!.total }}</text>
+                <text class="label">Total</text>
+              </view>
+              <view class="cell">
+                <text class="value">{{ store.analytics()!.active }}</text>
+                <text class="label">Activas</text>
+              </view>
+              <view class="cell">
+                <text class="value">{{ store.analytics()!.interviews }}</text>
+                <text class="label">En entrevista</text>
+              </view>
+              <view class="cell">
+                <text class="value">{{ store.analytics()!.offers }}</text>
+                <text class="label">Ofertas</text>
+              </view>
+              <view class="cell">
+                <text class="value">{{ store.analytics()!.rejected }}</text>
+                <text class="label">Rechazos</text>
+              </view>
+              <view class="cell">
+                <text class="value">
+                  {{
+                    store.analytics()!.responseRate == null
+                      ? '—'
+                      : store.analytics()!.responseRate + '%'
+                  }}
+                </text>
+                <text class="label">% respuesta</text>
+              </view>
+            </view>
 
-          <text class="note">Sin datos ficticios mezclados con reales.</text>
+            <ui-section-title label="Evolución mensual" />
+            @if (store.analytics()!.monthly.length === 0) {
+              <text class="muted">Sin puntos mensuales todavía.</text>
+            } @else {
+              @for (point of store.analytics()!.monthly; track point.month) {
+                <text class="muted">{{ point.month }}: {{ point.count }}</text>
+              }
+            }
+          }
         </view>
       </scroll-view>
     </tab-safe-area-view>
@@ -87,13 +103,41 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
       gap: 14px;
       padding: 20px 20px 32px;
     }
-    .note {
+    .grid {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .cell {
+      width: 47%;
+      min-height: 80px;
+      padding: 14px;
+      border-radius: 12px;
+      background-color: var(--postula-surface, #292b30);
+      border-width: 1px;
+      border-color: var(--postula-border, #45474b);
+      gap: 4px;
+    }
+    .value {
+      color: var(--postula-text, #f6f1e8);
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .label {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 14px;
+    }
+    .muted {
+      color: var(--postula-text-secondary, #b8b5ae);
+      font-size: 16px;
     }
   `,
   host: { style: 'flex: 1' },
 })
-export class AnalyticsPage {
-  protected readonly mode = signal<'none' | 'error' | 'success'>('none');
+export class AnalyticsPage implements OnInit {
+  protected readonly store = inject(JobSearchStore);
+
+  ngOnInit(): void {
+    void this.store.refreshAll();
+  }
 }

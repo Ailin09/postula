@@ -1,0 +1,175 @@
+import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { ScrollView, View } from '@ng-native/components';
+import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
+import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import type { ApplicationStatus, WorkMode } from '../../shared/models/application-status.ts';
+import type { JobApplicationInput } from '../../shared/models/job-application.ts';
+import { allApplicationStatuses, statusMeta } from '../../shared/models/status-meta.ts';
+import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
+import { UiFeedback } from '../../shared/components/ui-feedback.ts';
+import { UiTextField } from '../../shared/components/ui-text-field.ts';
+import {
+  hasErrors,
+  validateJobApplication,
+} from '../../shared/utils/validation.ts';
+
+@Component({
+  selector: 'app-application-form-page',
+  imports: [
+    NativeHeader,
+    ScrollView,
+    TabSafeAreaView,
+    UiButton,
+    UiChoiceRow,
+    UiFeedback,
+    UiTextField,
+    View,
+  ],
+  template: `
+    <native-header [title]="id() ? 'Editar postulación' : 'Nueva postulación'" />
+    <tab-safe-area-view class="screen" [edges]="['bottom']">
+      <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
+        <view class="body">
+          @if (loadError()) {
+            <ui-feedback kind="error" title="No se pudo abrir" [message]="loadError()!" />
+          } @else {
+            <ui-text-field label="Empresa" [(value)]="company" [error]="errors()['company'] ?? ''" />
+            <ui-text-field label="Puesto" [(value)]="position" [error]="errors()['position'] ?? ''" />
+            <ui-text-field label="Ubicación" [(value)]="location" hint="Opcional" />
+            <ui-choice-row label="Modalidad" [options]="workModeOptions" [(value)]="workMode" />
+            <ui-text-field label="Salario" [(value)]="salary" hint="Opcional, solo números" keyboardType="numeric" />
+            <ui-text-field label="Moneda" [(value)]="currency" hint="Ej. ARS, USD" />
+            <ui-text-field label="URL del aviso" [(value)]="jobUrl" [error]="errors()['jobUrl'] ?? ''" keyboardType="url" />
+            <ui-choice-row label="Estado" [options]="statusOptions" [(value)]="status" />
+            <ui-text-field
+              label="Fecha de postulación (ISO)"
+              [(value)]="appliedAt"
+              hint="Opcional. Ej. 2026-03-15T10:00:00.000Z"
+            />
+            <ui-text-field label="Notas" [(value)]="notes" hint="Opcional" />
+
+            @if (store.error()) {
+              <ui-feedback kind="error" title="No se pudo guardar" [message]="store.error()!" />
+            }
+            @if (store.success()) {
+              <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
+            }
+
+            <ui-button
+              [label]="saving() ? 'Guardando…' : 'Guardar'"
+              variant="primary"
+              [disabled]="saving()"
+              (pressed)="save()"
+            />
+            <ui-button label="Cancelar" variant="secondary" (pressed)="nav.back()" />
+          }
+        </view>
+      </scroll-view>
+    </tab-safe-area-view>
+  `,
+  styles: `
+    :host {
+      flex: 1;
+      background-color: var(--postula-bg, #17191d);
+    }
+    .screen,
+    .scroll {
+      flex: 1;
+      background-color: var(--postula-bg, #17191d);
+    }
+    .body {
+      gap: 14px;
+      padding: 20px 20px 32px;
+    }
+  `,
+  host: { style: 'flex: 1' },
+})
+export class ApplicationFormPage implements OnInit {
+  /** Route param when editing. */
+  readonly id = input<string | undefined>(undefined);
+
+  private readonly store = inject(JobSearchStore);
+  protected readonly nav = inject(NativeNavigation);
+
+  protected readonly company = signal('');
+  protected readonly position = signal('');
+  protected readonly location = signal('');
+  protected readonly workMode = signal('hybrid');
+  protected readonly salary = signal('');
+  protected readonly currency = signal('ARS');
+  protected readonly jobUrl = signal('');
+  protected readonly status = signal('saved');
+  protected readonly appliedAt = signal('');
+  protected readonly notes = signal('');
+  protected readonly errors = signal<Record<string, string>>({});
+  protected readonly saving = signal(false);
+  protected readonly loadError = signal<string | null>(null);
+
+  protected readonly workModeOptions = [
+    { value: 'remote', label: 'Remoto' },
+    { value: 'hybrid', label: 'Híbrido' },
+    { value: 'onsite', label: 'Presencial' },
+  ];
+
+  protected readonly statusOptions = allApplicationStatuses.map((s) => ({
+    value: s,
+    label: statusMeta(s).label,
+  }));
+
+  async ngOnInit(): Promise<void> {
+    this.store.clearFeedback();
+    const id = this.id();
+    if (!id) {
+      return;
+    }
+    const app = await this.store.getApplication(id);
+    if (!app) {
+      this.loadError.set('La postulación no existe.');
+      return;
+    }
+    this.company.set(app.company);
+    this.position.set(app.position);
+    this.location.set(app.location ?? '');
+    this.workMode.set(app.workMode);
+    this.salary.set(app.salary != null ? String(app.salary) : '');
+    this.currency.set(app.currency ?? '');
+    this.jobUrl.set(app.jobUrl ?? '');
+    this.status.set(app.status);
+    this.appliedAt.set(app.appliedAt ?? '');
+    this.notes.set(app.notes ?? '');
+  }
+
+  protected async save(): Promise<void> {
+    const input: JobApplicationInput = {
+      company: this.company(),
+      position: this.position(),
+      location: this.location() || null,
+      workMode: this.workMode() as WorkMode,
+      salary: this.salary().trim() ? Number(this.salary()) : null,
+      currency: this.currency() || null,
+      jobUrl: this.jobUrl() || null,
+      status: this.status() as ApplicationStatus,
+      appliedAt: this.appliedAt() || null,
+      notes: this.notes() || null,
+    };
+    const fieldErrors = validateJobApplication(input);
+    this.errors.set(fieldErrors);
+    if (hasErrors(fieldErrors)) {
+      return;
+    }
+    this.saving.set(true);
+    this.store.clearFeedback();
+    try {
+      const id = this.id();
+      const result = id
+        ? await this.store.updateApplication(id, input)
+        : await this.store.createApplication(input);
+      if (result) {
+        await this.nav.replace(['/postulaciones', result.id]);
+      }
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

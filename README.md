@@ -37,6 +37,7 @@ src/app/
   app.ts
 ```
 
-Fase actual: foundation (navegación por tabs + tokens de diseño + stubs).
+Fase actual: features MVP + SQLite (onboarding, CRUD postulaciones/entrevistas, estadísticas).  
+Pendiente Phase 5: notificaciones locales y haptics.
 
 `AGENTS.md` resume convenciones de Angular Native para agentes.

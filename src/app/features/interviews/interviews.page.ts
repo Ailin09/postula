@@ -1,11 +1,17 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { ScrollView, Text, View } from '@ng-native/components';
-import { NativeHeader, TabSafeAreaView } from '@ng-native/router';
+import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
+import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import {
+  interviewModalityLabels,
+  interviewTypeLabels,
+} from '../../shared/models/interview.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiCard } from '../../shared/components/ui-card.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
-import { UiTextField } from '../../shared/components/ui-text-field.ts';
+import { formatDateTime } from '../../shared/utils/format.ts';
 
 @Component({
   selector: 'app-interviews-page',
@@ -15,57 +21,76 @@ import { UiTextField } from '../../shared/components/ui-text-field.ts';
     TabSafeAreaView,
     Text,
     UiButton,
+    UiCard,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
-    UiTextField,
     View,
   ],
   template: `
     <native-header title="Agenda" />
     <tab-safe-area-view class="screen" [edges]="['bottom']">
-      <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
+      <scroll-view class="scroll">
         <view class="body">
           <ui-page-header
             title="Agenda"
-            description="Campos con etiqueta permanente y estado de carga. Las notificaciones llegan después."
-          />
-
-          <ui-section-title label="Formulario (demo)" />
-          <ui-text-field
-            label="Empresa"
-            placeholder="Ej. Globant"
-            hint="La etiqueta queda visible; el placeholder es solo ayuda."
-            [(value)]="company"
-          />
-          <ui-text-field
-            label="Tipo de entrevista"
-            placeholder="RRHH, técnica…"
-            [error]="typeError()"
-            [(value)]="interviewType"
+            description="Entrevistas ordenadas por fecha. Los recordatorios se guardan; las notificaciones llegan en la fase 5."
           />
 
           <ui-button
-            label="Guardar borrador"
+            label="+ Nueva entrevista"
             variant="primary"
-            (pressed)="validate()"
-          />
-          <ui-button
-            label="Simular carga"
-            variant="secondary"
-            (pressed)="toggleLoading()"
+            (pressed)="nav.push(['/agenda', 'nueva'])"
           />
 
-          @if (loading()) {
-            <ui-section-title label="Cargando" />
-            <ui-feedback
-              kind="loading"
-              title="Cargando agenda"
-              message="Esto es un patrón de espera. No hay datos todavía."
-            />
+          @if (store.loading()) {
+            <ui-feedback kind="loading" title="Cargando agenda" />
+          } @else if (store.error()) {
+            <ui-feedback kind="error" title="Error" [message]="store.error()!" />
+          } @else {
+            <ui-section-title label="Próximas" />
+            @if (store.upcomingInterviews().length === 0) {
+              <ui-feedback
+                kind="empty"
+                title="No hay entrevistas próximas"
+                message="Agendá una vinculada a una postulación existente."
+              />
+            } @else {
+              @for (item of store.upcomingInterviews(); track item.id) {
+                <ui-card
+                  [interactive]="true"
+                  [accessibilityLabel]="
+                    interviewTypeLabels[item.interviewType] +
+                    ' el ' +
+                    formatDateTime(item.scheduledAt)
+                  "
+                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                >
+                  <text class="title"
+                    >{{ interviewTypeLabels[item.interviewType] }} ·
+                    {{ interviewModalityLabels[item.modality] }}</text
+                  >
+                  <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
+                  @if (item.reminderMinutes != null) {
+                    <text class="meta"
+                      >Recordatorio: {{ item.reminderMinutes }} min antes</text
+                    >
+                  }
+                </ui-card>
+              }
+            }
+
+            <ui-section-title label="Todas" />
+            @for (item of store.interviews(); track item.id) {
+              <ui-card
+                [interactive]="true"
+                (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+              >
+                <text class="title">{{ interviewTypeLabels[item.interviewType] }}</text>
+                <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
+              </ui-card>
+            }
           }
-
-          <text class="note">Los recordatorios locales se cablean en la fase nativa.</text>
         </view>
       </scroll-view>
     </tab-safe-area-view>
@@ -84,28 +109,26 @@ import { UiTextField } from '../../shared/components/ui-text-field.ts';
       gap: 14px;
       padding: 20px 20px 32px;
     }
-    .note {
+    .title {
+      color: var(--postula-text, #f6f1e8);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .meta {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 14px;
     }
   `,
   host: { style: 'flex: 1' },
 })
-export class InterviewsPage {
-  protected readonly company = signal('');
-  protected readonly interviewType = signal('');
-  protected readonly typeError = signal('');
-  protected readonly loading = signal(false);
+export class InterviewsPage implements OnInit {
+  protected readonly store = inject(JobSearchStore);
+  protected readonly nav = inject(NativeNavigation);
+  protected readonly formatDateTime = formatDateTime;
+  protected readonly interviewTypeLabels = interviewTypeLabels;
+  protected readonly interviewModalityLabels = interviewModalityLabels;
 
-  protected validate(): void {
-    this.typeError.set(
-      this.interviewType().trim()
-        ? ''
-        : 'Indicá el tipo de entrevista (por ejemplo RRHH o técnica).',
-    );
-  }
-
-  protected toggleLoading(): void {
-    this.loading.update((v) => !v);
+  ngOnInit(): void {
+    void this.store.refreshAll();
   }
 }
