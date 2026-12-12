@@ -32,7 +32,6 @@
       }
     },
     "plugins": [
-      "@ng-native/metro",
       "expo-sqlite",
       "expo-font",
       [

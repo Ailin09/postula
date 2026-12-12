@@ -33,6 +33,8 @@ eas init
 Si pregunta “create a new project” / linkear a Expo: **Yes**.  
 Si pregunta generar `eas.json`: ya existe, no lo sobrescribas si te ofrece dejar el actual.
 
+**Nota:** `@ng-native/metro` va en `metro.config.js`, **no** en `plugins` de `app.json`. Si EAS se queja de ese package, ya está corregido en la rama; hacé `git pull`.
+
 Lanzar el build:
 
 ```powershell
