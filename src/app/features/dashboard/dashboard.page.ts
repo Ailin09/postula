@@ -152,6 +152,21 @@ import {
               }
             }
 
+            <ui-section-title label="Probar notificaciones" />
+            <ui-button
+              label="Probar aviso en 15 s"
+              variant="secondary"
+              accessibilityLabel="Programar una notificación de prueba en quince segundos"
+              (pressed)="testNotification()"
+            />
+            @if (reminders.lastMessage()) {
+              <ui-feedback
+                kind="empty"
+                title="Estado del aviso"
+                [message]="reminders.lastMessage()!"
+              />
+            }
+
             <ui-button
               label="Eliminar datos demo"
               variant="ghost"
@@ -233,7 +248,7 @@ import {
 export class DashboardPage implements OnInit {
   protected readonly store = inject(JobSearchStore);
   protected readonly nav = inject(NativeNavigation);
-  private readonly reminders = inject(InterviewReminderService);
+  protected readonly reminders = inject(InterviewReminderService);
   protected readonly greeting = greetingForNow();
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatReminderLabel = formatReminderLabel;
@@ -245,5 +260,9 @@ export class DashboardPage implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.store.refreshAll();
     await this.reminders.syncAll(this.store.interviews());
+  }
+
+  protected async testNotification(): Promise<void> {
+    await this.reminders.scheduleSmokeTest(15);
   }
 }

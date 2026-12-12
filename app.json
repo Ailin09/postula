@@ -14,6 +14,7 @@
       }
     },
     "android": {
+      "package": "com.postula.app",
       "adaptiveIcon": {
         "backgroundColor": "#17191D",
         "foregroundImage": "./assets/android-icon-foreground.png",

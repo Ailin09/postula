@@ -77,7 +77,7 @@ export class InterviewReminderService {
 
     if (!this.notifications.available()) {
       this.lastMessage.set(
-        'Las notificaciones no están disponibles en este entorno (módulo ausente o web/test).',
+        'Las notificaciones no funcionan en Expo Go (Android SDK 53+). Usá un development build para probar avisos.',
       );
       return false;
     }
@@ -155,5 +155,68 @@ export class InterviewReminderService {
     for (const interview of interviews) {
       await this.syncInterview(interview);
     }
+  }
+
+  /**
+   * QA helper: fire a local notification in a few seconds (not tied to an interview).
+   * Use this to verify OS notifications without waiting 15+ minutes.
+   */
+  async scheduleSmokeTest(delaySeconds = 15): Promise<boolean> {
+    if (!this.notifications.available()) {
+      this.lastMessage.set(
+        'No se puede probar el aviso en Expo Go. Instalá un development build (ver docs/notifications-testing.md).',
+      );
+      return false;
+    }
+
+    const granted = await this.notifications.permission.ensure();
+    if (!granted) {
+      this.lastMessage.set(
+        'Sin permiso de notificaciones. Activalo en Ajustes del celular y reintentá.',
+      );
+      return false;
+    }
+
+    await this.ensureChannel();
+    try {
+      this.notifications.setHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+    } catch {
+      // best-effort
+    }
+
+    const fireAt = new Date(Date.now() + Math.max(5, delaySeconds) * 1000);
+    const id = await this.notifications.schedule({
+      identifier: 'postula-smoke-test',
+      content: {
+        title: 'POSTULA — prueba de aviso',
+        body: 'Si ves esto, las notificaciones locales funcionan en este build.',
+        data: { url: '/' },
+        sound: true,
+      },
+      trigger: {
+        type: TriggerType.DATE,
+        date: fireAt,
+        channelId: CHANNEL_ID,
+      },
+    });
+
+    if (!id) {
+      this.lastMessage.set(
+        'No se pudo programar la prueba. En Expo Go Android esto es esperado; usá un development build.',
+      );
+      return false;
+    }
+
+    this.lastMessage.set(
+      `Prueba programada: deberías ver un aviso en ~${delaySeconds} s (dejá la app en segundo plano).`,
+    );
+    return true;
   }
 }
