@@ -1,5 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { ScrollView, Text, View } from '@ng-native/components';
+import { ScrollView, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import type { ApplicationStatus } from '../../shared/models/application-status.ts';
@@ -10,7 +10,6 @@ import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
-import { UiStatusChip } from '../../shared/components/ui-status-chip.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
 import { statusMeta } from '../../shared/models/status-meta.ts';
 
@@ -20,14 +19,12 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
     NativeHeader,
     ScrollView,
     TabSafeAreaView,
-    Text,
     UiButton,
     UiCard,
     UiChoiceRow,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
-    UiStatusChip,
     UiTextField,
     View,
   ],
@@ -78,19 +75,21 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
             @for (app of store.applications(); track app.id) {
               <ui-card
                 [interactive]="true"
-                [accessibilityLabel]="app.company + ', ' + app.position + ', ' + labelOf(app.status)"
+                [title]="app.company"
+                [meta]="app.position"
+                [status]="app.status"
+                [badge]="
+                  app.archived
+                    ? 'Archivada'
+                    : app.isDemo
+                      ? 'Demo — eliminable'
+                      : ''
+                "
+                [accessibilityLabel]="
+                  app.company + ', ' + app.position + ', ' + labelOf(app.status)
+                "
                 (pressed)="nav.push(['/postulaciones', app.id])"
-              >
-                <text class="company">{{ app.company }}</text>
-                <text class="role">{{ app.position }}</text>
-                <ui-status-chip [status]="app.status" />
-                @if (app.isDemo) {
-                  <text class="demo">Demo — eliminable</text>
-                }
-                @if (app.archived) {
-                  <text class="demo">Archivada</text>
-                }
-              </ui-card>
+              />
             }
           }
         </view>
@@ -110,20 +109,6 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
     .body {
       gap: 14px;
       padding: 16px 16px 40px;
-    }
-    .company {
-      color: var(--postula-text, #f6f1e8);
-      font-size: 17px;
-      font-weight: 700;
-    }
-    .role {
-      color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 16px;
-    }
-    .demo {
-      color: var(--postula-accent, #f2a04a);
-      font-size: 13px;
-      font-weight: 700;
     }
   `,
   host: { style: 'flex: 1' },

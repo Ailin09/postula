@@ -8,7 +8,6 @@ import { UiCard } from '../../shared/components/ui-card.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
-import { UiStatusChip } from '../../shared/components/ui-status-chip.ts';
 import { formatDateTime, greetingForNow } from '../../shared/utils/format.ts';
 import { formatReminderLabel } from '../../shared/models/reminder-presets.ts';
 import {
@@ -28,7 +27,6 @@ import {
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
-    UiStatusChip,
     View,
   ],
   template: `
@@ -92,20 +90,22 @@ import {
               @for (item of store.upcomingInterviews(); track item.id) {
                 <ui-card
                   [interactive]="true"
-                  [accessibilityLabel]="'Abrir entrevista ' + typeLabel(item.interviewType)"
+                  [title]="
+                    typeLabel(item.interviewType) +
+                    ' · ' +
+                    modalityLabel(item.modality)
+                  "
+                  [meta]="formatDateTime(item.scheduledAt)"
+                  [accent]="
+                    item.reminderMinutes != null
+                      ? formatReminderLabel(item.reminderMinutes)
+                      : ''
+                  "
+                  [accessibilityLabel]="
+                    'Abrir entrevista ' + typeLabel(item.interviewType)
+                  "
                   (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                >
-                  <text class="card-title"
-                    >{{ typeLabel(item.interviewType) }} ·
-                    {{ modalityLabel(item.modality) }}</text
-                  >
-                  <text class="card-meta">{{ formatDateTime(item.scheduledAt) }}</text>
-                  @if (item.reminderMinutes != null) {
-                    <text class="card-accent">{{
-                      formatReminderLabel(item.reminderMinutes)
-                    }}</text>
-                  }
-                </ui-card>
+                />
               }
             }
 
@@ -120,17 +120,14 @@ import {
               @for (item of store.pendingReminders(); track item.id) {
                 <ui-card
                   [interactive]="true"
+                  [title]="typeLabel(item.interviewType)"
+                  [meta]="formatDateTime(item.scheduledAt)"
+                  [accent]="formatReminderLabel(item.reminderMinutes)"
                   [accessibilityLabel]="
                     'Editar aviso ' + formatDateTime(item.scheduledAt)
                   "
                   (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                >
-                  <text class="card-title">{{ typeLabel(item.interviewType) }}</text>
-                  <text class="card-meta">{{ formatDateTime(item.scheduledAt) }}</text>
-                  <text class="card-accent">{{
-                    formatReminderLabel(item.reminderMinutes)
-                  }}</text>
-                </ui-card>
+                />
               }
             }
 
@@ -145,16 +142,13 @@ import {
               @for (app of store.recentApplications(); track app.id) {
                 <ui-card
                   [interactive]="true"
+                  [title]="app.company"
+                  [meta]="app.position"
+                  [status]="app.status"
+                  [badge]="app.isDemo ? 'Demo' : ''"
                   [accessibilityLabel]="'Abrir ' + app.company + ', ' + app.position"
                   (pressed)="nav.push(['/postulaciones', app.id])"
-                >
-                  <text class="card-title">{{ app.company }}</text>
-                  <text class="card-meta">{{ app.position }}</text>
-                  <ui-status-chip [status]="app.status" />
-                  @if (app.isDemo) {
-                    <text class="demo">Demo</text>
-                  }
-                </ui-card>
+                />
               }
             }
 
@@ -232,26 +226,6 @@ import {
     .reminders-hint {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 13px;
-    }
-    .card-title {
-      color: var(--postula-text, #f6f1e8);
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .card-meta {
-      color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 14px;
-    }
-    .card-accent {
-      color: var(--postula-accent, #f2a04a);
-      font-size: 13px;
-      font-weight: 600;
-      margin-top: 2px;
-    }
-    .demo {
-      color: var(--postula-accent, #f2a04a);
-      font-size: 12px;
-      font-weight: 700;
     }
   `,
   host: { style: 'flex: 1' },

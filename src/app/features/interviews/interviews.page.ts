@@ -1,5 +1,5 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { ScrollView, Text, View } from '@ng-native/components';
+import { ScrollView, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import {
@@ -20,7 +20,6 @@ import { formatDateTime } from '../../shared/utils/format.ts';
     NativeHeader,
     ScrollView,
     TabSafeAreaView,
-    Text,
     UiButton,
     UiCard,
     UiFeedback,
@@ -60,22 +59,20 @@ import { formatDateTime } from '../../shared/utils/format.ts';
               @for (item of store.upcomingInterviews(); track item.id) {
                 <ui-card
                   [interactive]="true"
+                  [title]="
+                    interviewTypeLabels[item.interviewType] +
+                    ' · ' +
+                    interviewModalityLabels[item.modality]
+                  "
+                  [meta]="formatDateTime(item.scheduledAt)"
+                  [accent]="formatReminderLabel(item.reminderMinutes)"
                   [accessibilityLabel]="
                     interviewTypeLabels[item.interviewType] +
                     ' el ' +
                     formatDateTime(item.scheduledAt)
                   "
                   (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                >
-                  <text class="title"
-                    >{{ interviewTypeLabels[item.interviewType] }} ·
-                    {{ interviewModalityLabels[item.modality] }}</text
-                  >
-                  <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
-                  <text class="accent">{{
-                    formatReminderLabel(item.reminderMinutes)
-                  }}</text>
-                </ui-card>
+                />
               }
             }
 
@@ -83,14 +80,11 @@ import { formatDateTime } from '../../shared/utils/format.ts';
             @for (item of store.interviews(); track item.id) {
               <ui-card
                 [interactive]="true"
+                [title]="interviewTypeLabels[item.interviewType]"
+                [meta]="formatDateTime(item.scheduledAt)"
+                [accent]="formatReminderLabel(item.reminderMinutes)"
                 (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-              >
-                <text class="title">{{ interviewTypeLabels[item.interviewType] }}</text>
-                <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
-                <text class="accent">{{
-                  formatReminderLabel(item.reminderMinutes)
-                }}</text>
-              </ui-card>
+              />
             }
           }
         </view>
@@ -110,20 +104,6 @@ import { formatDateTime } from '../../shared/utils/format.ts';
     .body {
       gap: 14px;
       padding: 16px 16px 40px;
-    }
-    .title {
-      color: var(--postula-text, #f6f1e8);
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .meta {
-      color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 14px;
-    }
-    .accent {
-      color: var(--postula-accent, #f2a04a);
-      font-size: 13px;
-      font-weight: 600;
     }
   `,
   host: { style: 'flex: 1' },
