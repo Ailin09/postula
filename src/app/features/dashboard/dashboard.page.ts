@@ -185,19 +185,19 @@ import {
       flex: 1;
       min-height: 76px;
       padding: 14px;
-      border-radius: 14px;
-      background-color: var(--postula-surface, #292b30);
+      border-radius: 12px;
+      background-color: #292b30;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
+      border-color: #3a3c41;
       gap: 4px;
     }
     .stat-value {
-      color: var(--postula-text, #f6f1e8);
+      color: #f6f1e8;
       font-size: 24px;
       font-weight: 700;
     }
     .stat-label {
-      color: var(--postula-text-secondary, #b8b5ae);
+      color: #b8b5ae;
       font-size: 13px;
       font-weight: 500;
     }
@@ -207,24 +207,24 @@ import {
       gap: 8px;
       min-height: 48px;
       padding: 14px 16px;
-      border-radius: 14px;
-      background-color: var(--postula-surface-secondary, #34363c);
+      border-radius: 12px;
+      background-color: #34363c;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
+      border-color: #3a3c41;
     }
     .reminders-kicker {
-      color: var(--postula-accent, #f2a04a);
+      color: #f2a04a;
       font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.6px;
     }
     .reminders-value {
-      color: var(--postula-text, #f6f1e8);
+      color: #f6f1e8;
       font-size: 20px;
       font-weight: 700;
     }
     .reminders-hint {
-      color: var(--postula-text-secondary, #b8b5ae);
+      color: #b8b5ae;
       font-size: 13px;
     }
   `,

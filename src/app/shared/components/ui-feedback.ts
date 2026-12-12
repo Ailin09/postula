@@ -10,7 +10,7 @@ import {
 export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
 
 /**
- * Empty / loading / error / success patterns with icon + text (not colour-only).
+ * Status panel — not tappable, not a CTA. Quiet surface + icon + copy.
  */
 @Component({
   selector: 'ui-feedback',
@@ -42,29 +42,34 @@ export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
       align-self: stretch;
     }
     .panel {
-      gap: 10px;
+      gap: 8px;
       padding: 18px 16px;
-      border-radius: 14px;
-      background-color: var(--postula-surface, #292b30);
+      border-radius: 12px;
+      background-color: #1e2024;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
+      border-style: dashed;
+      border-color: #3a3c41;
       align-items: flex-start;
     }
     .kind-error {
-      border-color: var(--postula-alert, #e47777);
+      border-style: solid;
+      border-color: #e47777;
+      background-color: #292b30;
     }
     .kind-success {
-      border-color: var(--postula-success, #66b58a);
+      border-style: solid;
+      border-color: #66b58a;
+      background-color: #292b30;
     }
     .title {
-      color: var(--postula-text, #f6f1e8);
-      font-size: 17px;
+      color: #f6f1e8;
+      font-size: 16px;
       font-weight: 600;
     }
     .message {
-      color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 16px;
-      line-height: 22px;
+      color: #b8b5ae;
+      font-size: 14px;
+      line-height: 20px;
     }
   `,
 })

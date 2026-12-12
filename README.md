@@ -16,15 +16,24 @@ Aplicación mobile-first con **Angular Native** (vistas nativas reales vía Expo
 
 Docs oficiales: https://ng-native.com/
 
-## Ejecutar
+## Ejecutar (en tu PC, para capturar bugs)
 
 ```sh
 npm install
-npm start          # Metro; QR con Expo Go, o `a` para emulador Android
-npm run android    # Expo → Android
-npm test           # Vitest (Node, sin emulador)
+npm start          # Metro → escaneá el QR con Expo Go en el celular
+```
+
+- Misma Wi‑Fi PC + celular. Si no: `npx expo start --tunnel`
+- **No** uses “Create project” de Expo Application Services: ese panel no es Expo Go
+- Guía paso a paso: [`docs/run-on-pc.md`](docs/run-on-pc.md)
+
+```sh
+npm run android    # Expo → emulador Android
+npm test           # Vitest (Node)
 npm run typecheck
 ```
+
+**UI:** botón CTA = píldora ámbar; fila/card = riel naranja + chevron `›` + texto.
 
 ## Estructura
 

@@ -8,12 +8,6 @@ export interface UiChoice {
 
 export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
 
-/**
- * Single-choice chips (≥48dp).
- * - wrap: short lists that reflow
- * - scroll: many options (status filters) — horizontal, no wrap break
- * - grid: equal-ish tiles (reminder presets) — 3 columns, stable on narrow phones
- */
 @Component({
   selector: 'ui-choice-row',
   imports: [Pressable, ScrollView, Text, View],
@@ -30,7 +24,8 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
           <view class="row row-scroll">
             @for (opt of options(); track opt.value) {
               <pressable
-                class="chip chip-scroll"
+                class="chip"
+                [class.chip-scroll]="true"
                 [class.selected]="value() === opt.value"
                 accessibilityRole="radio"
                 [accessibilityLabel]="opt.label"
@@ -77,7 +72,7 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
       gap: 10px;
     }
     .label {
-      color: var(--postula-text, #f6f1e8);
+      color: #f6f1e8;
       font-size: 15px;
       font-weight: 600;
     }
@@ -93,16 +88,13 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
       flex-wrap: nowrap;
       padding-right: 8px;
     }
-    .row-grid {
-      /* three columns via ~31% width chips */
-    }
     .chip {
-      min-height: 48px;
+      min-height: 44px;
       padding: 10px 14px;
-      border-radius: 10px;
+      border-radius: 22px;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
-      background-color: var(--postula-surface, #292b30);
+      border-color: #3a3c41;
+      background-color: #292b30;
       justify-content: center;
       align-items: center;
     }
@@ -113,19 +105,20 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
       width: 31%;
       padding: 10px 6px;
       flex-grow: 0;
+      border-radius: 12px;
     }
     .selected {
-      border-color: var(--postula-accent, #f2a04a);
-      background-color: var(--postula-surface-secondary, #34363c);
+      border-color: #f2a04a;
+      background-color: #34363c;
     }
     .chip-label {
-      color: var(--postula-text-secondary, #b8b5ae);
+      color: #b8b5ae;
       font-size: 14px;
       font-weight: 600;
       text-align: center;
     }
     .chip-label-selected {
-      color: var(--postula-accent, #f2a04a);
+      color: #f2a04a;
     }
   `,
 })

@@ -7,11 +7,12 @@ import { Text } from '@ng-native/components';
   template: `<text class="section">{{ label() }}</text>`,
   styles: `
     .section {
-      color: var(--postula-text, #f6f1e8);
-      font-size: 20px;
+      color: #f6f1e8;
+      font-size: 18px;
       font-weight: 700;
-      margin-top: 12px;
-      margin-bottom: 2px;
+      margin-top: 16px;
+      margin-bottom: 4px;
+      letter-spacing: 0.2px;
     }
   `,
 })

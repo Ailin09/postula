@@ -4,7 +4,6 @@ import { NgIcon } from '@ng-native/icons';
 import type { ApplicationStatus } from '../models/application-status.ts';
 import { statusMeta } from '../models/status-meta.ts';
 
-/** Status chip: permanent Spanish label + colour + icon (never colour-only). */
 @Component({
   selector: 'ui-status-chip',
   imports: [NgIcon, Text, View],
@@ -27,9 +26,9 @@ import { statusMeta } from '../models/status-meta.ts';
       min-height: 32px;
       padding: 6px 10px;
       border-radius: 10px;
-      background-color: var(--postula-surface-secondary, #34363c);
+      background-color: #34363c;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
+      border-color: #3a3c41;
     }
     .label {
       font-size: 14px;

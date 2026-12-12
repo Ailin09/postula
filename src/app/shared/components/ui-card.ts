@@ -4,9 +4,10 @@ import type { ApplicationStatus } from '../models/application-status.ts';
 import { UiStatusChip } from './ui-status-chip.ts';
 
 /**
- * List row / card without ng-content projection.
- * Angular Native often drops projected children inside Pressable, which
- * showed up as empty tappable blocks on Inicio and list screens.
+ * List row (NOT a CTA button).
+ * - Left accent rail + chevron = “abre detalle”
+ * - Content is View-wrapped (Pressable alone was dropping / hiding text on device)
+ * - Colors are literal hex so text never disappears if CSS vars don’t inherit
  */
 @Component({
   selector: 'ui-card',
@@ -14,40 +15,53 @@ import { UiStatusChip } from './ui-status-chip.ts';
   template: `
     @if (interactive()) {
       <pressable
-        class="card"
+        class="hit"
         accessibilityRole="button"
         [accessibilityLabel]="a11y()"
         (press)="pressed.emit()"
       >
-        <text class="title">{{ title() }}</text>
-        @if (meta()) {
-          <text class="meta">{{ meta() }}</text>
-        }
-        @if (accent()) {
-          <text class="accent">{{ accent() }}</text>
-        }
-        @if (status(); as s) {
-          <ui-status-chip [status]="s" />
-        }
-        @if (badge()) {
-          <text class="badge">{{ badge() }}</text>
-        }
+        <view class="row">
+          <view class="rail" />
+          <view class="body">
+            <text class="title">{{ title() }}</text>
+            @if (meta()) {
+              <text class="meta">{{ meta() }}</text>
+            }
+            @if (accent()) {
+              <text class="accent">{{ accent() }}</text>
+            }
+            @if (status(); as s) {
+              <view class="chip-wrap">
+                <ui-status-chip [status]="s" />
+              </view>
+            }
+            @if (badge()) {
+              <text class="badge">{{ badge() }}</text>
+            }
+          </view>
+          <text class="chevron">›</text>
+        </view>
       </pressable>
     } @else {
-      <view class="card" [accessibilityLabel]="a11y()">
-        <text class="title">{{ title() }}</text>
-        @if (meta()) {
-          <text class="meta">{{ meta() }}</text>
-        }
-        @if (accent()) {
-          <text class="accent">{{ accent() }}</text>
-        }
-        @if (status(); as s) {
-          <ui-status-chip [status]="s" />
-        }
-        @if (badge()) {
-          <text class="badge">{{ badge() }}</text>
-        }
+      <view class="row" [accessibilityLabel]="a11y()">
+        <view class="rail" />
+        <view class="body">
+          <text class="title">{{ title() }}</text>
+          @if (meta()) {
+            <text class="meta">{{ meta() }}</text>
+          }
+          @if (accent()) {
+            <text class="accent">{{ accent() }}</text>
+          }
+          @if (status(); as s) {
+            <view class="chip-wrap">
+              <ui-status-chip [status]="s" />
+            </view>
+          }
+          @if (badge()) {
+            <text class="badge">{{ badge() }}</text>
+          }
+        </view>
       </view>
     }
   `,
@@ -55,33 +69,63 @@ import { UiStatusChip } from './ui-status-chip.ts';
     :host {
       align-self: stretch;
     }
-    .card {
-      min-height: 48px;
-      padding: 16px;
-      border-radius: 14px;
-      background-color: var(--postula-surface, #292b30);
+    .hit {
+      align-self: stretch;
+    }
+    .row {
+      flex-direction: row;
+      align-items: center;
+      min-height: 72px;
+      padding: 14px 12px 14px 0;
+      border-radius: 12px;
+      background-color: #292b30;
       border-width: 1px;
-      border-color: var(--postula-border, #3a3c41);
-      gap: 6px;
+      border-color: #3a3c41;
+      overflow: hidden;
+    }
+    .rail {
+      width: 4px;
+      align-self: stretch;
+      background-color: #f2a04a;
+      margin-right: 12px;
+      border-top-left-radius: 12px;
+      border-bottom-left-radius: 12px;
+    }
+    .body {
+      flex: 1;
+      gap: 4px;
+      padding-right: 8px;
     }
     .title {
-      color: var(--postula-text, #f6f1e8);
+      color: #f6f1e8;
       font-size: 16px;
       font-weight: 700;
     }
     .meta {
-      color: var(--postula-text-secondary, #b8b5ae);
+      color: #b8b5ae;
       font-size: 14px;
     }
     .accent {
-      color: var(--postula-accent, #f2a04a);
+      color: #f2a04a;
       font-size: 13px;
       font-weight: 600;
     }
     .badge {
-      color: var(--postula-accent, #f2a04a);
+      color: #f2a04a;
       font-size: 12px;
       font-weight: 700;
+      margin-top: 2px;
+    }
+    .chip-wrap {
+      margin-top: 4px;
+      align-self: flex-start;
+    }
+    .chevron {
+      color: #8a8780;
+      font-size: 28px;
+      font-weight: 300;
+      padding-right: 4px;
+      line-height: 28px;
     }
   `,
 })

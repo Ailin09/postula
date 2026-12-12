@@ -4,8 +4,8 @@ import { Pressable, Text } from '@ng-native/components';
 export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
 
 /**
- * Accessible button ≥48dp. Primary uses accent; secondary is outlined;
- * destructive uses alert; ghost is text-only for low-emphasis actions.
+ * CTA control — visually distinct from list rows (ui-card):
+ * centered label, filled/outlined pill, no chevron, no left rail.
  */
 @Component({
   selector: 'ui-button',
@@ -29,6 +29,7 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
         [class.label-on-accent]="variant() === 'primary'"
         [class.label-destructive]="variant() === 'destructive'"
         [class.label-ghost]="variant() === 'ghost'"
+        [class.label-secondary]="variant() === 'secondary'"
         >{{ label() }}</text
       >
     </pressable>
@@ -38,49 +39,53 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
       align-self: stretch;
     }
     .btn {
-      min-height: 52px;
-      padding: 14px 18px;
-      border-radius: 14px;
+      min-height: 54px;
+      padding: 16px 20px;
+      border-radius: 28px;
       align-items: center;
       justify-content: center;
-      border-width: 1px;
+      border-width: 2px;
       border-color: transparent;
     }
     .primary {
-      background-color: var(--postula-accent, #f2a04a);
-      border-color: var(--postula-accent, #f2a04a);
+      background-color: #f2a04a;
+      border-color: #f2a04a;
     }
     .secondary {
-      background-color: var(--postula-surface, #292b30);
-      border-color: var(--postula-border, #3a3c41);
+      background-color: transparent;
+      border-color: #f6f1e8;
     }
     .destructive {
       background-color: transparent;
-      border-color: var(--postula-alert, #e47777);
+      border-color: #e47777;
     }
     .ghost {
       background-color: transparent;
       border-color: transparent;
-      min-height: 48px;
+      min-height: 44px;
       padding: 10px 12px;
+      border-radius: 10px;
     }
     .disabled {
       opacity: 0.45;
     }
     .label {
       font-size: 16px;
-      font-weight: 600;
-      color: var(--postula-text, #f6f1e8);
+      font-weight: 700;
+      color: #f6f1e8;
       text-align: center;
     }
     .label-on-accent {
       color: #17191d;
     }
+    .label-secondary {
+      color: #f6f1e8;
+    }
     .label-destructive {
-      color: var(--postula-alert, #e47777);
+      color: #e47777;
     }
     .label-ghost {
-      color: var(--postula-text-secondary, #b8b5ae);
+      color: #b8b5ae;
       font-weight: 500;
     }
   `,
