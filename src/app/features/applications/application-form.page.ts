@@ -10,6 +10,12 @@ import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
 import {
+  friendlyDateHint,
+  parseFriendlyDate,
+  toFriendlyDate,
+} from '../../shared/utils/datetime.ts';
+import { normalizeSalary } from '../../shared/utils/patterns.ts';
+import {
   hasErrors,
   validateJobApplication,
 } from '../../shared/utils/validation.ts';
@@ -36,13 +42,45 @@ import {
           @if (loadError()) {
             <ui-feedback kind="error" title="No se pudo abrir" [message]="loadError()!" />
           } @else {
-            <ui-text-field label="Empresa" [(value)]="company" [error]="errors()['company'] ?? ''" />
-            <ui-text-field label="Puesto" [(value)]="position" [error]="errors()['position'] ?? ''" />
-            <ui-text-field label="Ubicación" [(value)]="location" hint="Opcional" />
+            <ui-text-field
+              label="Empresa"
+              [(value)]="company"
+              [error]="errors()['company'] ?? ''"
+              hint="Nombre de la empresa"
+            />
+            <ui-text-field
+              label="Puesto"
+              [(value)]="position"
+              [error]="errors()['position'] ?? ''"
+              hint="Ej. Desarrollador/a frontend"
+            />
+            <ui-text-field
+              label="Ubicación"
+              [(value)]="location"
+              [error]="errors()['location'] ?? ''"
+              hint="Opcional. Ej. CABA, Remoto AR"
+            />
             <ui-choice-row label="Modalidad" [options]="workModeOptions" [(value)]="workMode" />
-            <ui-text-field label="Salario" [(value)]="salary" hint="Opcional, solo números" keyboardType="numeric" />
-            <ui-text-field label="Moneda" [(value)]="currency" hint="Ej. ARS, USD" />
-            <ui-text-field label="URL del aviso" [(value)]="jobUrl" [error]="errors()['jobUrl'] ?? ''" keyboardType="url" />
+            <ui-text-field
+              label="Salario"
+              [(value)]="salary"
+              [error]="errors()['salary'] ?? ''"
+              hint="Opcional. Solo números (ej. 1500000)"
+              keyboardType="numeric"
+            />
+            <ui-text-field
+              label="Moneda"
+              [(value)]="currency"
+              [error]="errors()['currency'] ?? ''"
+              hint="3 letras. Ej. ARS, USD"
+            />
+            <ui-text-field
+              label="URL del aviso"
+              [(value)]="jobUrl"
+              [error]="errors()['jobUrl'] ?? ''"
+              hint="Opcional. Tiene que empezar con https://"
+              keyboardType="url"
+            />
             <ui-choice-row
               label="Estado"
               layout="scroll"
@@ -50,11 +88,18 @@ import {
               [(value)]="status"
             />
             <ui-text-field
-              label="Fecha de postulación (ISO)"
+              label="Fecha de postulación"
               [(value)]="appliedAt"
-              hint="Opcional. Ej. 2026-03-15T10:00:00.000Z"
+              [error]="errors()['appliedAt'] ?? ''"
+              [hint]="'Opcional. ' + dateHint"
+              placeholder="DD/MM/AAAA"
             />
-            <ui-text-field label="Notas" [(value)]="notes" hint="Opcional" />
+            <ui-text-field
+              label="Notas"
+              [(value)]="notes"
+              [error]="errors()['notes'] ?? ''"
+              hint="Opcional"
+            />
 
             @if (store.error()) {
               <ui-feedback kind="error" title="No se pudo guardar" [message]="store.error()!" />
@@ -94,7 +139,6 @@ import {
   host: { style: 'flex: 1' },
 })
 export class ApplicationFormPage implements OnInit {
-  /** Route param when editing. */
   readonly id = input<string | undefined>(undefined);
 
   private readonly store = inject(JobSearchStore);
@@ -113,6 +157,7 @@ export class ApplicationFormPage implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly dateHint = friendlyDateHint;
 
   protected readonly workModeOptions = [
     { value: 'remote', label: 'Remoto' },
@@ -144,28 +189,55 @@ export class ApplicationFormPage implements OnInit {
     this.currency.set(app.currency ?? '');
     this.jobUrl.set(app.jobUrl ?? '');
     this.status.set(app.status);
-    this.appliedAt.set(app.appliedAt ?? '');
+    this.appliedAt.set(toFriendlyDate(app.appliedAt));
     this.notes.set(app.notes ?? '');
   }
 
   protected async save(): Promise<void> {
-    const input: JobApplicationInput = {
+    const appliedFriendly = this.appliedAt().trim();
+    const fieldErrors = validateJobApplication({
       company: this.company(),
       position: this.position(),
       location: this.location() || null,
       workMode: this.workMode() as WorkMode,
-      salary: this.salary().trim() ? Number(this.salary()) : null,
-      currency: this.currency() || null,
-      jobUrl: this.jobUrl() || null,
       status: this.status() as ApplicationStatus,
-      appliedAt: this.appliedAt() || null,
+      jobUrl: this.jobUrl() || null,
       notes: this.notes() || null,
-    };
-    const fieldErrors = validateJobApplication(input);
+      salaryRaw: this.salary(),
+      currencyRaw: this.currency(),
+      appliedAtFriendly: appliedFriendly,
+    });
     this.errors.set(fieldErrors);
     if (hasErrors(fieldErrors)) {
       return;
     }
+
+    let appliedAtIso: string | null = null;
+    if (appliedFriendly) {
+      appliedAtIso = parseFriendlyDate(appliedFriendly);
+      if (!appliedAtIso) {
+        this.errors.set({
+          ...fieldErrors,
+          appliedAt: 'Usá el formato DD/MM/AAAA (ej. 15/03/2026).',
+        });
+        return;
+      }
+    }
+
+    const salaryTrim = this.salary().trim();
+    const input: JobApplicationInput = {
+      company: this.company().trim(),
+      position: this.position().trim(),
+      location: this.location().trim() || null,
+      workMode: this.workMode() as WorkMode,
+      salary: salaryTrim ? normalizeSalary(salaryTrim) : null,
+      currency: this.currency().trim().toUpperCase() || null,
+      jobUrl: this.jobUrl().trim() || null,
+      status: this.status() as ApplicationStatus,
+      appliedAt: appliedAtIso,
+      notes: this.notes().trim() || null,
+    };
+
     this.saving.set(true);
     this.store.clearFeedback();
     try {

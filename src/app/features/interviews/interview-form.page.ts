@@ -18,6 +18,12 @@ import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-ro
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
 import {
+  defaultFriendlyInterviewSlot,
+  friendlyDateTimeHint,
+  parseFriendlyDateTime,
+  toFriendlyDateTime,
+} from '../../shared/utils/datetime.ts';
+import {
   hasErrors,
   validateInterview,
 } from '../../shared/utils/validation.ts';
@@ -60,10 +66,11 @@ import {
               [(value)]="applicationId"
             />
             <ui-text-field
-              label="Fecha y hora (ISO)"
+              label="Fecha y hora"
               [(value)]="scheduledAt"
               [error]="errors()['scheduledAt'] ?? ''"
-              hint="Ej. 2026-03-20T15:00:00.000Z"
+              [hint]="dateTimeHint"
+              placeholder="DD/MM/AAAA HH:mm"
             />
             <ui-choice-row label="Tipo" [options]="typeOptions" [(value)]="interviewType" />
             <ui-choice-row label="Modalidad" [options]="modalityOptions" [(value)]="modality" />
@@ -71,6 +78,7 @@ import {
               label="Link de la reunión"
               [(value)]="meetingUrl"
               [error]="errors()['meetingUrl'] ?? ''"
+              hint="Opcional. Tiene que empezar con https://"
               keyboardType="url"
             />
             <ui-choice-row
@@ -79,7 +87,12 @@ import {
               [options]="reminderOptions"
               [(value)]="reminderMinutes"
             />
-            <ui-text-field label="Notas" [(value)]="notes" hint="Opcional" />
+            <ui-text-field
+              label="Notas"
+              [(value)]="notes"
+              [error]="errors()['notes'] ?? ''"
+              hint="Opcional"
+            />
 
             @if (store.error()) {
               <ui-feedback kind="error" title="Error" [message]="store.error()!" />
@@ -123,7 +136,6 @@ import {
 })
 export class InterviewFormPage implements OnInit {
   readonly id = input<string | undefined>(undefined);
-  /** From query param via withComponentInputBinding. */
   readonly applicationIdFromQuery = input<string | undefined>(undefined, {
     alias: 'applicationId',
   });
@@ -143,6 +155,7 @@ export class InterviewFormPage implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
   protected readonly appChoices = signal<UiChoice[]>([]);
+  protected readonly dateTimeHint = friendlyDateTimeHint;
 
   protected readonly typeOptions = [
     { value: 'rrhh', label: 'RRHH' },
@@ -179,7 +192,7 @@ export class InterviewFormPage implements OnInit {
 
     const id = this.id();
     if (!id) {
-      this.scheduledAt.set(new Date(Date.now() + 86400000).toISOString());
+      this.scheduledAt.set(defaultFriendlyInterviewSlot());
       return;
     }
     const interview = await this.store.getInterview(id);
@@ -187,7 +200,7 @@ export class InterviewFormPage implements OnInit {
       return;
     }
     this.applicationId.set(interview.applicationId);
-    this.scheduledAt.set(interview.scheduledAt);
+    this.scheduledAt.set(toFriendlyDateTime(interview.scheduledAt));
     this.interviewType.set(interview.interviewType);
     this.modality.set(interview.modality);
     this.meetingUrl.set(interview.meetingUrl ?? '');
@@ -196,21 +209,43 @@ export class InterviewFormPage implements OnInit {
   }
 
   protected async save(): Promise<void> {
-    const reminderRaw = this.reminderMinutes().trim();
-    const input: InterviewInput = {
+    const friendly = this.scheduledAt().trim();
+    const fieldErrors = validateInterview({
       applicationId: this.applicationId(),
-      scheduledAt: this.scheduledAt(),
       interviewType: this.interviewType() as InterviewType,
       modality: this.modality() as InterviewModality,
       meetingUrl: this.meetingUrl() || null,
       notes: this.notes() || null,
-      reminderMinutes: reminderRaw ? Number(reminderRaw) : null,
-    };
-    const fieldErrors = validateInterview(input);
+      reminderMinutes: this.reminderMinutes().trim()
+        ? Number(this.reminderMinutes())
+        : null,
+      scheduledAtFriendly: friendly,
+    });
     this.errors.set(fieldErrors);
     if (hasErrors(fieldErrors)) {
       return;
     }
+
+    const scheduledIso = parseFriendlyDateTime(friendly);
+    if (!scheduledIso) {
+      this.errors.set({
+        ...fieldErrors,
+        scheduledAt: 'Usá el formato DD/MM/AAAA HH:mm (ej. 20/03/2026 15:00).',
+      });
+      return;
+    }
+
+    const reminderRaw = this.reminderMinutes().trim();
+    const input: InterviewInput = {
+      applicationId: this.applicationId(),
+      scheduledAt: scheduledIso,
+      interviewType: this.interviewType() as InterviewType,
+      modality: this.modality() as InterviewModality,
+      meetingUrl: this.meetingUrl().trim() || null,
+      notes: this.notes().trim() || null,
+      reminderMinutes: reminderRaw ? Number(reminderRaw) : null,
+    };
+
     this.saving.set(true);
     try {
       const id = this.id();
