@@ -14,5 +14,6 @@ export const postulaTokens = {
   accent: '#F2A04A',
   success: '#66B58A',
   alert: '#E47777',
-  border: '#45474B',
+  /** Softer than v1 #45474B — less “boxed” on mobile. */
+  border: '#3A3C41',
 } as const;

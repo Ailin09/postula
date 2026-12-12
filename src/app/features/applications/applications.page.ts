@@ -38,11 +38,11 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
         <view class="body">
           <ui-page-header
             title="Postulaciones"
-            description="Buscá, filtrá y abrí el detalle de cada oportunidad."
+            description="Buscá, filtrá y abrí cada oportunidad."
           />
 
           <ui-button
-            label="+ Nueva postulación"
+            label="Nueva postulación"
             variant="primary"
             (pressed)="nav.push(['/postulaciones', 'nueva'])"
           />
@@ -57,6 +57,7 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
 
           <ui-choice-row
             label="Estado"
+            layout="scroll"
             [options]="statusOptions"
             [(value)]="statusFilter"
           />
@@ -108,7 +109,7 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
     }
     .body {
       gap: 14px;
-      padding: 20px 20px 32px;
+      padding: 16px 16px 40px;
     }
     .company {
       color: var(--postula-text, #f6f1e8);

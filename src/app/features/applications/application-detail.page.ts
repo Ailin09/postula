@@ -68,7 +68,12 @@ import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
             <text class="meta">Notas: {{ app()!.notes || '—' }}</text>
 
             <ui-section-title label="Cambiar estado" />
-            <ui-choice-row label="Nuevo estado" [options]="statusOptions" [(value)]="nextStatus" />
+            <ui-choice-row
+              label="Nuevo estado"
+              layout="scroll"
+              [options]="statusOptions"
+              [(value)]="nextStatus"
+            />
             <ui-button label="Guardar estado" variant="primary" (pressed)="saveStatus()" />
 
             <ui-section-title label="Historial de estados" />
@@ -131,7 +136,7 @@ import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
     }
     .body {
       gap: 12px;
-      padding: 20px 20px 32px;
+      padding: 16px 16px 40px;
     }
     .company {
       color: var(--postula-text, #f6f1e8);

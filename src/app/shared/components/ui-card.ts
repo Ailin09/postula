@@ -2,8 +2,8 @@ import { Component, input, output } from '@angular/core';
 import { Pressable, View } from '@ng-native/components';
 
 /**
- * Card surface only when it wraps an interaction (press) or grouped actionable content.
- * Prefer plain layout when no interaction is needed.
+ * Card surface for interactive rows or grouped content.
+ * Soft border + 14 radius — professional without heavy chrome.
  */
 @Component({
   selector: 'ui-card',
@@ -31,16 +31,15 @@ import { Pressable, View } from '@ng-native/components';
     .card {
       min-height: 48px;
       padding: 16px;
-      border-radius: 12px;
+      border-radius: 14px;
       background-color: var(--postula-surface, #292b30);
       border-width: 1px;
-      border-color: var(--postula-border, #45474b);
-      gap: 8px;
+      border-color: var(--postula-border, #3a3c41);
+      gap: 6px;
     }
   `,
 })
 export class UiCard {
-  /** When true, the card is a press target (≥48dp). */
   readonly interactive = input(false);
   readonly accessibilityLabel = input<string | undefined>(undefined);
   readonly pressed = output<void>();

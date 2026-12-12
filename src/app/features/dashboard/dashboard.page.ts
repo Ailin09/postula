@@ -10,7 +10,7 @@ import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
 import { UiStatusChip } from '../../shared/components/ui-status-chip.ts';
 import { formatDateTime, greetingForNow } from '../../shared/utils/format.ts';
-import { statusMeta } from '../../shared/models/status-meta.ts';
+import { formatReminderLabel } from '../../shared/models/reminder-presets.ts';
 import {
   interviewModalityLabels,
   interviewTypeLabels,
@@ -58,16 +58,24 @@ import {
               </view>
               <view class="stat">
                 <text class="stat-value">{{ store.upcomingInterviews().length }}</text>
-                <text class="stat-label">Entrevistas</text>
-              </view>
-              <view class="stat">
-                <text class="stat-value">{{ store.pendingReminders().length }}</text>
-                <text class="stat-label">Recordatorios</text>
+                <text class="stat-label">Próximas</text>
               </view>
             </view>
 
+            <view
+              class="reminders-strip"
+              accessibilityRole="text"
+              [accessibilityLabel]="
+                store.pendingReminders().length + ' avisos programados'
+              "
+            >
+              <text class="reminders-kicker">Avisos</text>
+              <text class="reminders-value">{{ store.pendingReminders().length }}</text>
+              <text class="reminders-hint">programados</text>
+            </view>
+
             <ui-button
-              label="+ Nueva postulación"
+              label="Nueva postulación"
               variant="primary"
               accessibilityLabel="Crear nueva postulación"
               (pressed)="nav.push(['/postulaciones', 'nueva'])"
@@ -78,7 +86,7 @@ import {
               <ui-feedback
                 kind="empty"
                 title="No hay entrevistas próximas"
-                message="Cuando agendes una, va a aparecer acá en orden cronológico."
+                message="Cuando agendes una, va a aparecer acá."
               />
             } @else {
               @for (item of store.upcomingInterviews(); track item.id) {
@@ -87,20 +95,42 @@ import {
                   [accessibilityLabel]="'Abrir entrevista ' + typeLabel(item.interviewType)"
                   (pressed)="nav.push(['/agenda', item.id, 'editar'])"
                 >
-                  <text class="card-title">{{ typeLabel(item.interviewType) }} · {{ modalityLabel(item.modality) }}</text>
+                  <text class="card-title"
+                    >{{ typeLabel(item.interviewType) }} ·
+                    {{ modalityLabel(item.modality) }}</text
+                  >
                   <text class="card-meta">{{ formatDateTime(item.scheduledAt) }}</text>
+                  @if (item.reminderMinutes != null) {
+                    <text class="card-accent">{{
+                      formatReminderLabel(item.reminderMinutes)
+                    }}</text>
+                  }
                 </ui-card>
               }
             }
 
-            <ui-section-title label="Recordatorios pendientes" />
+            <ui-section-title label="Avisos" />
             @if (store.pendingReminders().length === 0) {
-              <text class="muted">Ningún recordatorio programado por ahora. (Las notificaciones del sistema llegan en la fase 5.)</text>
+              <ui-feedback
+                kind="empty"
+                title="Sin avisos programados"
+                message="Al agendar una entrevista, elegí cuándo recordarte."
+              />
             } @else {
               @for (item of store.pendingReminders(); track item.id) {
-                <text class="muted"
-                  >{{ formatDateTime(item.scheduledAt) }} — avisar {{ item.reminderMinutes }} min antes</text
+                <ui-card
+                  [interactive]="true"
+                  [accessibilityLabel]="
+                    'Editar aviso ' + formatDateTime(item.scheduledAt)
+                  "
+                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
                 >
+                  <text class="card-title">{{ typeLabel(item.interviewType) }}</text>
+                  <text class="card-meta">{{ formatDateTime(item.scheduledAt) }}</text>
+                  <text class="card-accent">{{
+                    formatReminderLabel(item.reminderMinutes)
+                  }}</text>
+                </ui-card>
               }
             }
 
@@ -109,7 +139,7 @@ import {
               <ui-feedback
                 kind="empty"
                 title="Todavía no hay postulaciones"
-                message="Tocá “+ Nueva postulación” para cargar la primera."
+                message="Tocá “Nueva postulación” para cargar la primera."
               />
             } @else {
               @for (app of store.recentApplications(); track app.id) {
@@ -130,7 +160,7 @@ import {
 
             <ui-button
               label="Eliminar datos demo"
-              variant="destructive"
+              variant="ghost"
               accessibilityLabel="Eliminar datos de demostración"
               (pressed)="store.removeDemoData()"
             />
@@ -151,7 +181,7 @@ import {
     }
     .body {
       gap: 14px;
-      padding: 20px 20px 32px;
+      padding: 16px 16px 40px;
     }
     .stats-row {
       flex-direction: row;
@@ -159,40 +189,68 @@ import {
     }
     .stat {
       flex: 1;
-      min-height: 72px;
-      padding: 12px;
-      border-radius: 12px;
+      min-height: 76px;
+      padding: 14px;
+      border-radius: 14px;
       background-color: var(--postula-surface, #292b30);
       border-width: 1px;
-      border-color: var(--postula-border, #45474b);
+      border-color: var(--postula-border, #3a3c41);
       gap: 4px;
     }
     .stat-value {
       color: var(--postula-text, #f6f1e8);
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
     }
     .stat-label {
       color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .reminders-strip {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 8px;
+      min-height: 48px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background-color: var(--postula-surface-secondary, #34363c);
+      border-width: 1px;
+      border-color: var(--postula-border, #3a3c41);
+    }
+    .reminders-kicker {
+      color: var(--postula-accent, #f2a04a);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+    }
+    .reminders-value {
+      color: var(--postula-text, #f6f1e8);
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .reminders-hint {
+      color: var(--postula-text-secondary, #b8b5ae);
+      font-size: 13px;
     }
     .card-title {
       color: var(--postula-text, #f6f1e8);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
     }
     .card-meta {
       color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 16px;
-    }
-    .muted {
-      color: var(--postula-text-secondary, #b8b5ae);
       font-size: 14px;
-      line-height: 20px;
+    }
+    .card-accent {
+      color: var(--postula-accent, #f2a04a);
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 2px;
     }
     .demo {
       color: var(--postula-accent, #f2a04a);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
     }
   `,
@@ -204,15 +262,14 @@ export class DashboardPage implements OnInit {
   private readonly reminders = inject(InterviewReminderService);
   protected readonly greeting = greetingForNow();
   protected readonly formatDateTime = formatDateTime;
+  protected readonly formatReminderLabel = formatReminderLabel;
   protected readonly typeLabel = (t: keyof typeof interviewTypeLabels) =>
     interviewTypeLabels[t];
   protected readonly modalityLabel = (m: keyof typeof interviewModalityLabels) =>
     interviewModalityLabels[m];
-  protected readonly statusMeta = statusMeta;
 
   async ngOnInit(): Promise<void> {
     await this.store.refreshAll();
-    // One-shot reconcile of local notification schedule with SQLite (graceful if denied).
     await this.reminders.syncAll(this.store.interviews());
   }
 }

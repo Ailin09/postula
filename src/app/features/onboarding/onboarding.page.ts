@@ -52,25 +52,26 @@ import { OnboardingService } from '../../core/services/onboarding.service.ts';
     }
     .body {
       flex: 1;
-      gap: 14px;
-      padding: 28px 24px;
+      gap: 16px;
+      padding: 32px 20px;
       justify-content: center;
     }
     .brand {
       color: var(--postula-accent, #f2a04a);
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 1.2px;
+      letter-spacing: 2px;
     }
     .title {
       color: var(--postula-text, #f6f1e8);
       font-size: 28px;
       font-weight: 700;
+      line-height: 34px;
     }
     .copy {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 16px;
-      line-height: 22px;
+      line-height: 23px;
       margin-bottom: 8px;
     }
     .dots {

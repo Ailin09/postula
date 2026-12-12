@@ -6,6 +6,7 @@ import {
   interviewModalityLabels,
   interviewTypeLabels,
 } from '../../shared/models/interview.ts';
+import { formatReminderLabel } from '../../shared/models/reminder-presets.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
@@ -34,11 +35,11 @@ import { formatDateTime } from '../../shared/utils/format.ts';
         <view class="body">
           <ui-page-header
             title="Agenda"
-            description="Entrevistas ordenadas por fecha. Los recordatorios se guardan; las notificaciones llegan en la fase 5."
+            description="Entrevistas por fecha, con avisos claros."
           />
 
           <ui-button
-            label="+ Nueva entrevista"
+            label="Nueva entrevista"
             variant="primary"
             (pressed)="nav.push(['/agenda', 'nueva'])"
           />
@@ -71,11 +72,9 @@ import { formatDateTime } from '../../shared/utils/format.ts';
                     {{ interviewModalityLabels[item.modality] }}</text
                   >
                   <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
-                  @if (item.reminderMinutes != null) {
-                    <text class="meta"
-                      >Recordatorio: {{ item.reminderMinutes }} min antes</text
-                    >
-                  }
+                  <text class="accent">{{
+                    formatReminderLabel(item.reminderMinutes)
+                  }}</text>
                 </ui-card>
               }
             }
@@ -88,6 +87,9 @@ import { formatDateTime } from '../../shared/utils/format.ts';
               >
                 <text class="title">{{ interviewTypeLabels[item.interviewType] }}</text>
                 <text class="meta">{{ formatDateTime(item.scheduledAt) }}</text>
+                <text class="accent">{{
+                  formatReminderLabel(item.reminderMinutes)
+                }}</text>
               </ui-card>
             }
           }
@@ -107,16 +109,21 @@ import { formatDateTime } from '../../shared/utils/format.ts';
     }
     .body {
       gap: 14px;
-      padding: 20px 20px 32px;
+      padding: 16px 16px 40px;
     }
     .title {
       color: var(--postula-text, #f6f1e8);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 700;
     }
     .meta {
       color: var(--postula-text-secondary, #b8b5ae);
       font-size: 14px;
+    }
+    .accent {
+      color: var(--postula-accent, #f2a04a);
+      font-size: 13px;
+      font-weight: 600;
     }
   `,
   host: { style: 'flex: 1' },
@@ -125,6 +132,7 @@ export class InterviewsPage implements OnInit {
   protected readonly store = inject(JobSearchStore);
   protected readonly nav = inject(NativeNavigation);
   protected readonly formatDateTime = formatDateTime;
+  protected readonly formatReminderLabel = formatReminderLabel;
   protected readonly interviewTypeLabels = interviewTypeLabels;
   protected readonly interviewModalityLabels = interviewModalityLabels;
 

@@ -8,10 +8,10 @@ import { Text } from '@ng-native/components';
   styles: `
     .section {
       color: var(--postula-text, #f6f1e8);
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
-      margin-top: 8px;
-      margin-bottom: 4px;
+      margin-top: 12px;
+      margin-bottom: 2px;
     }
   `,
 })

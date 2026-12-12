@@ -28,7 +28,7 @@ import { NativeStackOutlet } from '@ng-native/router';
       --postula-accent: #f2a04a;
       --postula-success: #66b58a;
       --postula-alert: #e47777;
-      --postula-border: #45474b;
+      --postula-border: #3a3c41;
       --postula-font-title: 28px;
       --postula-font-section: 22px;
       --postula-font-subtitle: 17px;

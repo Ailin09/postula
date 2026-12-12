@@ -43,7 +43,12 @@ import {
             <ui-text-field label="Salario" [(value)]="salary" hint="Opcional, solo números" keyboardType="numeric" />
             <ui-text-field label="Moneda" [(value)]="currency" hint="Ej. ARS, USD" />
             <ui-text-field label="URL del aviso" [(value)]="jobUrl" [error]="errors()['jobUrl'] ?? ''" keyboardType="url" />
-            <ui-choice-row label="Estado" [options]="statusOptions" [(value)]="status" />
+            <ui-choice-row
+              label="Estado"
+              layout="scroll"
+              [options]="statusOptions"
+              [(value)]="status"
+            />
             <ui-text-field
               label="Fecha de postulación (ISO)"
               [(value)]="appliedAt"
@@ -64,7 +69,7 @@ import {
               [disabled]="saving()"
               (pressed)="save()"
             />
-            <ui-button label="Cancelar" variant="secondary" (pressed)="nav.back()" />
+            <ui-button label="Cancelar" variant="ghost" (pressed)="nav.back()" />
           }
         </view>
       </scroll-view>
@@ -82,8 +87,8 @@ import {
       background-color: var(--postula-bg, #17191d);
     }
     .body {
-      gap: 14px;
-      padding: 20px 20px 32px;
+      gap: 16px;
+      padding: 16px 16px 40px;
     }
   `,
   host: { style: 'flex: 1' },

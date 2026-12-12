@@ -26,10 +26,10 @@ import { statusMeta } from '../models/status-meta.ts';
       gap: 6px;
       min-height: 32px;
       padding: 6px 10px;
-      border-radius: 8px;
+      border-radius: 10px;
       background-color: var(--postula-surface-secondary, #34363c);
       border-width: 1px;
-      border-color: var(--postula-border, #45474b);
+      border-color: var(--postula-border, #3a3c41);
     }
     .label {
       font-size: 14px;

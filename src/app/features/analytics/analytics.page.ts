@@ -27,7 +27,7 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
         <view class="body">
           <ui-page-header
             title="Estadísticas"
-            description="Solo números reales de tu base local. Sin datos inventados."
+            description="Números reales de tu base local."
           />
 
           <ui-button label="Actualizar" variant="secondary" (pressed)="store.refreshAll()" />
@@ -101,7 +101,7 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
     }
     .body {
       gap: 14px;
-      padding: 20px 20px 32px;
+      padding: 16px 16px 40px;
     }
     .grid {
       flex-direction: row;
@@ -112,10 +112,10 @@ import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
       width: 47%;
       min-height: 80px;
       padding: 14px;
-      border-radius: 12px;
+      border-radius: 14px;
       background-color: var(--postula-surface, #292b30);
       border-width: 1px;
-      border-color: var(--postula-border, #45474b);
+      border-color: var(--postula-border, #3a3c41);
       gap: 4px;
     }
     .value {

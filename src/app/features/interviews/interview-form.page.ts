@@ -9,6 +9,10 @@ import type {
   InterviewModality,
   InterviewType,
 } from '../../shared/models/interview.ts';
+import {
+  reminderPresetChoices,
+  snapReminderPreset,
+} from '../../shared/models/reminder-presets.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-row.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
@@ -51,6 +55,7 @@ import {
           } @else {
             <ui-choice-row
               label="Postulación"
+              layout="scroll"
               [options]="appChoices()"
               [(value)]="applicationId"
             />
@@ -68,13 +73,13 @@ import {
               [error]="errors()['meetingUrl'] ?? ''"
               keyboardType="url"
             />
-            <ui-text-field
-              label="Recordatorio (minutos antes)"
+            <ui-choice-row
+              label="Recordatorio"
+              layout="grid"
+              [options]="reminderOptions"
               [(value)]="reminderMinutes"
-              hint="Se guarda ahora; la notificación local llega en la fase 5."
-              keyboardType="numeric"
             />
-            <ui-text-field label="Notas" [(value)]="notes" />
+            <ui-text-field label="Notas" [(value)]="notes" hint="Opcional" />
 
             @if (store.error()) {
               <ui-feedback kind="error" title="Error" [message]="store.error()!" />
@@ -92,7 +97,7 @@ import {
             @if (id()) {
               <ui-button label="Eliminar" variant="destructive" (pressed)="remove()" />
             }
-            <ui-button label="Cancelar" variant="secondary" (pressed)="nav.back()" />
+            <ui-button label="Cancelar" variant="ghost" (pressed)="nav.back()" />
           }
         </view>
       </scroll-view>
@@ -110,8 +115,8 @@ import {
       background-color: var(--postula-bg, #17191d);
     }
     .body {
-      gap: 14px;
-      padding: 20px 20px 32px;
+      gap: 16px;
+      padding: 16px 16px 40px;
     }
   `,
   host: { style: 'flex: 1' },
@@ -154,6 +159,8 @@ export class InterviewFormPage implements OnInit {
     { value: 'phone', label: 'Teléfono' },
   ];
 
+  protected readonly reminderOptions = reminderPresetChoices;
+
   async ngOnInit(): Promise<void> {
     this.store.clearFeedback();
     const apps = await this.applicationsRepo.list({ includeArchived: false });
@@ -184,9 +191,7 @@ export class InterviewFormPage implements OnInit {
     this.interviewType.set(interview.interviewType);
     this.modality.set(interview.modality);
     this.meetingUrl.set(interview.meetingUrl ?? '');
-    this.reminderMinutes.set(
-      interview.reminderMinutes != null ? String(interview.reminderMinutes) : '',
-    );
+    this.reminderMinutes.set(snapReminderPreset(interview.reminderMinutes));
     this.notes.set(interview.notes ?? '');
   }
 

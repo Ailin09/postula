@@ -3,7 +3,6 @@ import { Text, TextInput, View } from '@ng-native/components';
 
 /**
  * Text field with a permanent visible label (never placeholder-only).
- * Optional hint / error for accessible form feedback.
  */
 @Component({
   selector: 'ui-text-field',
@@ -42,15 +41,15 @@ import { Text, TextInput, View } from '@ng-native/components';
     }
     .label {
       color: var(--postula-text, #f6f1e8);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
     }
     .input {
-      min-height: 48px;
-      padding: 12px 14px;
-      border-radius: 10px;
+      min-height: 52px;
+      padding: 14px 14px;
+      border-radius: 14px;
       border-width: 1px;
-      border-color: var(--postula-border, #45474b);
+      border-color: var(--postula-border, #3a3c41);
       background-color: var(--postula-surface, #292b30);
       color: var(--postula-text, #f6f1e8);
       font-size: 16px;
@@ -60,11 +59,13 @@ import { Text, TextInput, View } from '@ng-native/components';
     }
     .hint {
       color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 14px;
+      font-size: 13px;
+      line-height: 18px;
     }
     .error {
       color: var(--postula-alert, #e47777);
-      font-size: 14px;
+      font-size: 13px;
+      line-height: 18px;
     }
   `,
 })
