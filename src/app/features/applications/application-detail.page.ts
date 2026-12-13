@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from '@ng-native/components';
 import { Dialogs } from '@ng-native/device';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { GoogleCalendarService } from '../../core/services/google-calendar.service.ts';
 import { WhatsAppShareService } from '../../core/services/whatsapp-share.service.ts';
 import type { ApplicationStatus } from '../../shared/models/application-status.ts';
 import type {
@@ -16,6 +17,7 @@ import {
   interviewTypeLabels,
 } from '../../shared/models/interview.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiCalendarButton } from '../../shared/components/ui-calendar-button.ts';
 import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
@@ -32,6 +34,7 @@ import { buildApplicationWhatsAppMessage } from '../../shared/utils/whatsapp-sha
     TabSafeAreaView,
     Text,
     UiButton,
+    UiCalendarButton,
     UiChoiceRow,
     UiFeedback,
     UiSectionTitle,
@@ -106,10 +109,24 @@ import { buildApplicationWhatsAppMessage } from '../../shared/utils/whatsapp-sha
               <text class="meta">Todavía no hay entrevistas vinculadas.</text>
             } @else {
               @for (i of interviews(); track i.id) {
-                <text class="meta"
-                  >{{ interviewTypeLabels[i.interviewType] }} · {{ formatDateTime(i.scheduledAt) }} ·
-                  {{ interviewModalityLabels[i.modality] }}</text
-                >
+                <view class="interview-block">
+                  <text class="meta"
+                    >{{ interviewTypeLabels[i.interviewType] }} · {{ formatDateTime(i.scheduledAt) }} ·
+                    {{ interviewModalityLabels[i.modality] }}</text
+                  >
+                  <ui-calendar-button
+                    [accessibilityLabel]="
+                      'Agregar a Google Calendar la entrevista ' +
+                      interviewTypeLabels[i.interviewType] +
+                      ' del ' +
+                      formatDateTime(i.scheduledAt)
+                    "
+                    (pressed)="addInterviewToCalendar(i)"
+                  />
+                </view>
+              }
+              @if (calendarNote()) {
+                <ui-feedback kind="empty" title="Google Calendar" [message]="calendarNote()!" />
               }
             }
             <ui-button
@@ -170,6 +187,10 @@ import { buildApplicationWhatsAppMessage } from '../../shared/utils/whatsapp-sha
       font-size: 14px;
       font-weight: 700;
     }
+    .interview-block {
+      gap: 10px;
+      margin-bottom: 4px;
+    }
   `,
   host: { style: 'flex: 1' },
 })
@@ -180,6 +201,7 @@ export class ApplicationDetailPage implements OnInit {
   protected readonly nav = inject(NativeNavigation);
   private readonly dialogs = inject(Dialogs);
   private readonly whatsapp = inject(WhatsAppShareService);
+  private readonly calendar = inject(GoogleCalendarService);
 
   protected readonly app = signal<JobApplication | null>(null);
   protected readonly history = signal<ApplicationStatusHistoryEntry[]>([]);
@@ -187,6 +209,7 @@ export class ApplicationDetailPage implements OnInit {
   protected readonly loading = signal(true);
   protected readonly nextStatus = signal('applied');
   protected readonly shareNote = signal<string | null>(null);
+  protected readonly calendarNote = signal<string | null>(null);
 
   protected readonly formatDateTime = formatDateTime;
   protected readonly workModeLabels = workModeLabels;
@@ -232,6 +255,32 @@ export class ApplicationDetailPage implements OnInit {
     });
     await this.whatsapp.share(message);
     this.shareNote.set(this.whatsapp.lastResult());
+  }
+
+  protected async addInterviewToCalendar(interview: Interview): Promise<void> {
+    const current = this.app();
+    if (!current) {
+      return;
+    }
+    this.calendarNote.set(null);
+    const start = new Date(interview.scheduledAt);
+    const typeLabel = interviewTypeLabels[interview.interviewType];
+    const modality = interviewModalityLabels[interview.modality];
+    await this.calendar.openCreateEvent({
+      title: `${typeLabel} · ${current.company}`,
+      start,
+      details: [
+        `Puesto: ${current.position}`,
+        `Modalidad: ${modality}`,
+        interview.meetingUrl ? `Link: ${interview.meetingUrl}` : null,
+        interview.notes ? `Notas: ${interview.notes}` : null,
+        'Creado desde POSTULA',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      location: interview.meetingUrl ?? current.location ?? undefined,
+    });
+    this.calendarNote.set(this.calendar.lastResult());
   }
 
   protected async saveStatus(): Promise<void> {

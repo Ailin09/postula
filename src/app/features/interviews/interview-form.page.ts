@@ -4,6 +4,7 @@ import { Dialogs } from '@ng-native/device';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { ApplicationRepository } from '../../core/repositories/application.repository.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { GoogleCalendarService } from '../../core/services/google-calendar.service.ts';
 import { WhatsAppShareService } from '../../core/services/whatsapp-share.service.ts';
 import type {
   InterviewInput,
@@ -19,6 +20,7 @@ import {
   snapReminderPreset,
 } from '../../shared/models/reminder-presets.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiCalendarButton } from '../../shared/components/ui-calendar-button.ts';
 import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-row.ts';
 import { UiDateField } from '../../shared/components/ui-date-field.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
@@ -43,6 +45,7 @@ import { buildInterviewWhatsAppMessage } from '../../shared/utils/whatsapp-share
     ScrollView,
     TabSafeAreaView,
     UiButton,
+    UiCalendarButton,
     UiChoiceRow,
     UiDateField,
     UiFeedback,
@@ -119,6 +122,13 @@ import { buildInterviewWhatsAppMessage } from '../../shared/utils/whatsapp-share
               @if (shareNote()) {
                 <ui-feedback kind="empty" title="WhatsApp" [message]="shareNote()!" />
               }
+              <ui-calendar-button
+                accessibilityLabel="Agregar esta entrevista a Google Calendar"
+                (pressed)="addToGoogleCalendar()"
+              />
+              @if (calendarNote()) {
+                <ui-feedback kind="empty" title="Google Calendar" [message]="calendarNote()!" />
+              }
             }
 
             <ui-button
@@ -165,6 +175,7 @@ export class InterviewFormPage implements OnInit {
   private readonly applicationsRepo = inject(ApplicationRepository);
   private readonly dialogs = inject(Dialogs);
   private readonly whatsapp = inject(WhatsAppShareService);
+  private readonly calendar = inject(GoogleCalendarService);
 
   protected readonly applicationId = signal('');
   protected readonly scheduledAt = signal('');
@@ -176,6 +187,7 @@ export class InterviewFormPage implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
   protected readonly shareNote = signal<string | null>(null);
+  protected readonly calendarNote = signal<string | null>(null);
   protected readonly appChoices = signal<UiChoice[]>([]);
   protected readonly typeOptions = [
     { value: 'rrhh', label: 'RRHH' },
@@ -243,6 +255,39 @@ export class InterviewFormPage implements OnInit {
     });
     await this.whatsapp.share(message);
     this.shareNote.set(this.whatsapp.lastResult());
+  }
+
+  protected async addToGoogleCalendar(): Promise<void> {
+    this.calendarNote.set(null);
+    const iso = parseFriendlyDateTime(this.scheduledAt().trim());
+    if (!iso) {
+      this.calendarNote.set(
+        'Elegí una fecha y hora válidas antes de agregar a Calendar.',
+      );
+      return;
+    }
+    const appId = this.applicationId();
+    const app = appId ? await this.applicationsRepo.getById(appId) : null;
+    const type = this.interviewType() as InterviewType;
+    const modality = this.modality() as InterviewModality;
+    const typeLabel = interviewTypeLabels[type] ?? type;
+    const modalityLabel = interviewModalityLabels[modality] ?? modality;
+    const start = new Date(iso);
+    await this.calendar.openCreateEvent({
+      title: `${typeLabel} · ${app?.company ?? 'POSTULA'}`,
+      start,
+      details: [
+        `Puesto: ${app?.position ?? '—'}`,
+        `Modalidad: ${modalityLabel}`,
+        this.meetingUrl().trim() ? `Link: ${this.meetingUrl().trim()}` : null,
+        this.notes().trim() ? `Notas: ${this.notes().trim()}` : null,
+        'Creado desde POSTULA',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      location: this.meetingUrl().trim() || app?.location || undefined,
+    });
+    this.calendarNote.set(this.calendar.lastResult());
   }
 
   protected async save(): Promise<void> {
