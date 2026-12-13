@@ -1,15 +1,17 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Pressable, Text } from '@ng-native/components';
+import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 
 export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
 
 /**
  * CTA control — visually distinct from list rows (ui-card):
  * centered label, filled/outlined pill, no chevron, no left rail.
+ * Press scale via Animated (CSS :active is easy to miss on device).
  */
 @Component({
   selector: 'ui-button',
-  imports: [Pressable, Text],
+  imports: [Pressable, Text, AnimatedStyle],
   template: `
     <pressable
       class="btn"
@@ -18,10 +20,13 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
       [class.destructive]="variant() === 'destructive'"
       [class.ghost]="variant() === 'ghost'"
       [class.disabled]="disabled()"
+      [animatedStyle]="{ transform: [{ scale: this.scale }] }"
       accessibilityRole="button"
       [accessibilityLabel]="a11yLabel()"
       [accessibilityState]="{ disabled: disabled() }"
       [disabled]="disabled()"
+      (pressIn)="onPressIn()"
+      (pressOut)="onPressOut()"
       (press)="onPress()"
     >
       <text
@@ -46,11 +51,6 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
       justify-content: center;
       border-width: 2px;
       border-color: transparent;
-      transition: opacity 160ms ease-out, transform 160ms ease-out;
-    }
-    .btn:active {
-      opacity: 0.88;
-      transform: scale(0.985);
     }
     .primary {
       background-color: #f2a04a;
@@ -102,9 +102,32 @@ export class UiButton {
   readonly accessibilityLabel = input<string | undefined>(undefined);
   readonly pressed = output<void>();
 
+  protected readonly scale = new Animated.Value(1);
+
   protected readonly a11yLabel = computed(
     () => this.accessibilityLabel() ?? this.label(),
   );
+
+  protected onPressIn(): void {
+    if (this.disabled()) {
+      return;
+    }
+    Animated.timing(this.scale, {
+      toValue: 0.94,
+      duration: 120,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }
+
+  protected onPressOut(): void {
+    Animated.timing(this.scale, {
+      toValue: 1,
+      duration: 160,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }
 
   protected onPress(): void {
     if (!this.disabled()) {

@@ -31,10 +31,12 @@ import { Text, View } from '@ng-native/components';
     @keyframes postula-pulse {
       0%,
       100% {
-        opacity: 0.35;
+        opacity: 0.45;
+        transform: translateX(-28%);
       }
       50% {
         opacity: 1;
+        transform: translateX(28%);
       }
     }
     .wrap {
@@ -44,19 +46,30 @@ import { Text, View } from '@ng-native/components';
       background-color: #1e2024;
       border-width: 1px;
       border-color: #3a3c41;
+      animation: postula-enter-soft 500ms ease-out both;
+    }
+    @keyframes postula-enter-soft {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
     .bar-track {
-      height: 4px;
-      border-radius: 2px;
+      height: 5px;
+      border-radius: 3px;
       background-color: #292b30;
       overflow: hidden;
     }
     .bar-fill {
-      height: 4px;
-      border-radius: 2px;
+      height: 5px;
+      border-radius: 3px;
       background-color: #f2a04a;
-      width: 100%;
-      animation: postula-pulse 1.8s ease-in-out infinite;
+      width: 55%;
+      animation: postula-pulse 1.4s ease-in-out infinite;
     }
     .title {
       color: #f6f1e8;

@@ -65,35 +65,39 @@ import { formatDateTime } from '../../shared/utils/format.ts';
                 message="Agendá una vinculada a una postulación existente."
               />
             } @else {
-              @for (item of store.upcomingInterviews(); track item.id) {
-                <ui-card
-                  [interactive]="true"
-                  [title]="
-                    interviewTypeLabels[item.interviewType] +
-                    ' · ' +
-                    interviewModalityLabels[item.modality]
-                  "
-                  [meta]="formatDateTime(item.scheduledAt)"
-                  [accent]="formatReminderLabel(item.reminderMinutes)"
-                  [accessibilityLabel]="
-                    interviewTypeLabels[item.interviewType] +
-                    ' el ' +
-                    formatDateTime(item.scheduledAt)
-                  "
-                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                />
+              @for (item of store.upcomingInterviews(); track item.id; let i = $index) {
+                <ui-enter [delayMs]="stagger(i)">
+                  <ui-card
+                    [interactive]="true"
+                    [title]="
+                      interviewTypeLabels[item.interviewType] +
+                      ' · ' +
+                      interviewModalityLabels[item.modality]
+                    "
+                    [meta]="formatDateTime(item.scheduledAt)"
+                    [accent]="formatReminderLabel(item.reminderMinutes)"
+                    [accessibilityLabel]="
+                      interviewTypeLabels[item.interviewType] +
+                      ' el ' +
+                      formatDateTime(item.scheduledAt)
+                    "
+                    (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                  />
+                </ui-enter>
               }
             }
 
             <ui-section-title label="Todas" />
-            @for (item of store.interviews(); track item.id) {
-              <ui-card
-                [interactive]="true"
-                [title]="interviewTypeLabels[item.interviewType]"
-                [meta]="formatDateTime(item.scheduledAt)"
-                [accent]="formatReminderLabel(item.reminderMinutes)"
-                (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-              />
+            @for (item of store.interviews(); track item.id; let i = $index) {
+              <ui-enter [delayMs]="stagger(i)">
+                <ui-card
+                  [interactive]="true"
+                  [title]="interviewTypeLabels[item.interviewType]"
+                  [meta]="formatDateTime(item.scheduledAt)"
+                  [accent]="formatReminderLabel(item.reminderMinutes)"
+                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                />
+              </ui-enter>
             }
           }
         </view>
@@ -122,6 +126,10 @@ export class InterviewsPage implements OnInit {
   protected readonly nav = inject(NativeNavigation);
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatReminderLabel = formatReminderLabel;
+
+  protected stagger(index: number): number {
+    return Math.min(index, 8) * 75;
+  }
   protected readonly interviewTypeLabels = interviewTypeLabels;
   protected readonly interviewModalityLabels = interviewModalityLabels;
 

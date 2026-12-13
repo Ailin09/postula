@@ -88,6 +88,16 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
       flex-wrap: nowrap;
       padding-right: 8px;
     }
+    @keyframes postula-chip-in {
+      from {
+        transform: scale(0.92);
+        opacity: 0.7;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
     .chip {
       min-height: 44px;
       padding: 10px 14px;
@@ -110,6 +120,7 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
     .selected {
       border-color: #f2a04a;
       background-color: #34363c;
+      animation: postula-chip-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .chip-label {
       color: #b8b5ae;

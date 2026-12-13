@@ -81,24 +81,26 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
             />
           } @else {
             <ui-section-title [label]="store.applications().length + ' resultados'" />
-            @for (app of store.applications(); track app.id) {
-              <ui-card
-                [interactive]="true"
-                [title]="app.company"
-                [meta]="app.position"
-                [status]="app.status"
-                [badge]="
-                  app.archived
-                    ? 'Archivada'
-                    : app.isDemo
-                      ? 'Demo — eliminable'
-                      : ''
-                "
-                [accessibilityLabel]="
-                  app.company + ', ' + app.position + ', ' + labelOf(app.status)
-                "
-                (pressed)="nav.push(['/postulaciones', app.id])"
-              />
+            @for (app of store.applications(); track app.id; let i = $index) {
+              <ui-enter [delayMs]="stagger(i)">
+                <ui-card
+                  [interactive]="true"
+                  [title]="app.company"
+                  [meta]="app.position"
+                  [status]="app.status"
+                  [badge]="
+                    app.archived
+                      ? 'Archivada'
+                      : app.isDemo
+                        ? 'Demo — eliminable'
+                        : ''
+                  "
+                  [accessibilityLabel]="
+                    app.company + ', ' + app.position + ', ' + labelOf(app.status)
+                  "
+                  (pressed)="nav.push(['/postulaciones', app.id])"
+                />
+              </ui-enter>
             }
           }
         </view>
@@ -137,6 +139,10 @@ export class ApplicationsPage implements OnInit {
   ];
 
   protected readonly labelOf = (s: ApplicationStatus) => statusMeta(s).label;
+
+  protected stagger(index: number): number {
+    return Math.min(index, 8) * 75;
+  }
 
   ngOnInit(): void {
     this.query.set(this.store.filters().query ?? '');

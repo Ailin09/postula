@@ -1,18 +1,16 @@
-import { Component, OnInit, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { View } from '@ng-native/components';
-import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 
 /**
- * Screen / section enter: short fade + slight rise. One intentional motion, not bounce.
+ * Screen / list-item enter: clear fade + rise.
+ * Uses compiled CSS keyframes (Angular Native native stylesheet) so motion
+ * is visible on device without relying on AnimatedStyle attachment timing.
  */
 @Component({
   selector: 'ui-enter',
-  imports: [View, AnimatedStyle],
+  imports: [View],
   template: `
-    <view
-      class="enter"
-      [animatedStyle]="{ opacity: opacity, transform: [{ translateY: translateY }] }"
-    >
+    <view class="enter" [style]="delayStyle()">
       <ng-content />
     </view>
   `,
@@ -20,35 +18,30 @@ import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animation
     :host {
       align-self: stretch;
     }
+    @keyframes postula-enter {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
     .enter {
       align-self: stretch;
       gap: 12px;
+      opacity: 0;
+      animation: postula-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
   `,
 })
-export class UiEnter implements OnInit {
+export class UiEnter {
+  /** Stagger delay in ms (e.g. index * 70). Capped so long lists stay snappy. */
   readonly delayMs = input(0);
 
-  protected readonly opacity = new Animated.Value(0);
-  protected readonly translateY = new Animated.Value(10);
-
-  ngOnInit(): void {
-    const delay = this.delayMs();
-    Animated.parallel([
-      Animated.timing(this.opacity, {
-        toValue: 1,
-        duration: 380,
-        delay,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(this.translateY, {
-        toValue: 0,
-        duration: 380,
-        delay,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }
+  protected readonly delayStyle = computed(() => {
+    const ms = Math.min(Math.max(this.delayMs(), 0), 720);
+    return ms > 0 ? { animationDelay: `${ms}ms` } : {};
+  });
 }

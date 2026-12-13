@@ -58,35 +58,41 @@ import {
               <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
             }
 
-            <view class="stats-row">
-              <view class="stat">
-                <text class="stat-value">{{ store.activeCount() }}</text>
-                <text class="stat-label">Activas</text>
+            <ui-enter [delayMs]="40">
+              <view class="stats-row">
+                <view class="stat">
+                  <text class="stat-value">{{ store.activeCount() }}</text>
+                  <text class="stat-label">Activas</text>
+                </view>
+                <view class="stat">
+                  <text class="stat-value">{{ store.upcomingInterviews().length }}</text>
+                  <text class="stat-label">Próximas</text>
+                </view>
               </view>
-              <view class="stat">
-                <text class="stat-value">{{ store.upcomingInterviews().length }}</text>
-                <text class="stat-label">Próximas</text>
+            </ui-enter>
+
+            <ui-enter [delayMs]="100">
+              <view
+                class="reminders-strip"
+                accessibilityRole="text"
+                [accessibilityLabel]="
+                  store.pendingReminders().length + ' avisos programados'
+                "
+              >
+                <text class="reminders-kicker">Avisos</text>
+                <text class="reminders-value">{{ store.pendingReminders().length }}</text>
+                <text class="reminders-hint">programados</text>
               </view>
-            </view>
+            </ui-enter>
 
-            <view
-              class="reminders-strip"
-              accessibilityRole="text"
-              [accessibilityLabel]="
-                store.pendingReminders().length + ' avisos programados'
-              "
-            >
-              <text class="reminders-kicker">Avisos</text>
-              <text class="reminders-value">{{ store.pendingReminders().length }}</text>
-              <text class="reminders-hint">programados</text>
-            </view>
-
-            <ui-button
-              label="Nueva postulación"
-              variant="primary"
-              accessibilityLabel="Crear nueva postulación"
-              (pressed)="nav.push(['/postulaciones', 'nueva'])"
-            />
+            <ui-enter [delayMs]="160">
+              <ui-button
+                label="Nueva postulación"
+                variant="primary"
+                accessibilityLabel="Crear nueva postulación"
+                (pressed)="nav.push(['/postulaciones', 'nueva'])"
+              />
+            </ui-enter>
 
             <ui-section-title label="Próximas entrevistas" />
             @if (store.upcomingInterviews().length === 0) {
@@ -96,25 +102,27 @@ import {
                 message="Cuando agendes una, va a aparecer acá."
               />
             } @else {
-              @for (item of store.upcomingInterviews(); track item.id) {
-                <ui-card
-                  [interactive]="true"
-                  [title]="
-                    typeLabel(item.interviewType) +
-                    ' · ' +
-                    modalityLabel(item.modality)
-                  "
-                  [meta]="formatDateTime(item.scheduledAt)"
-                  [accent]="
-                    item.reminderMinutes != null
-                      ? formatReminderLabel(item.reminderMinutes)
-                      : ''
-                  "
-                  [accessibilityLabel]="
-                    'Abrir entrevista ' + typeLabel(item.interviewType)
-                  "
-                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                />
+              @for (item of store.upcomingInterviews(); track item.id; let i = $index) {
+                <ui-enter [delayMs]="stagger(i)">
+                  <ui-card
+                    [interactive]="true"
+                    [title]="
+                      typeLabel(item.interviewType) +
+                      ' · ' +
+                      modalityLabel(item.modality)
+                    "
+                    [meta]="formatDateTime(item.scheduledAt)"
+                    [accent]="
+                      item.reminderMinutes != null
+                        ? formatReminderLabel(item.reminderMinutes)
+                        : ''
+                    "
+                    [accessibilityLabel]="
+                      'Abrir entrevista ' + typeLabel(item.interviewType)
+                    "
+                    (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                  />
+                </ui-enter>
               }
             }
 
@@ -126,17 +134,19 @@ import {
                 message="Al agendar una entrevista, elegí cuándo recordarte."
               />
             } @else {
-              @for (item of store.pendingReminders(); track item.id) {
-                <ui-card
-                  [interactive]="true"
-                  [title]="typeLabel(item.interviewType)"
-                  [meta]="formatDateTime(item.scheduledAt)"
-                  [accent]="formatReminderLabel(item.reminderMinutes)"
-                  [accessibilityLabel]="
-                    'Editar aviso ' + formatDateTime(item.scheduledAt)
-                  "
-                  (pressed)="nav.push(['/agenda', item.id, 'editar'])"
-                />
+              @for (item of store.pendingReminders(); track item.id; let i = $index) {
+                <ui-enter [delayMs]="stagger(i)">
+                  <ui-card
+                    [interactive]="true"
+                    [title]="typeLabel(item.interviewType)"
+                    [meta]="formatDateTime(item.scheduledAt)"
+                    [accent]="formatReminderLabel(item.reminderMinutes)"
+                    [accessibilityLabel]="
+                      'Editar aviso ' + formatDateTime(item.scheduledAt)
+                    "
+                    (pressed)="nav.push(['/agenda', item.id, 'editar'])"
+                  />
+                </ui-enter>
               }
             }
 
@@ -148,16 +158,18 @@ import {
                 message="Tocá “Nueva postulación” para cargar la primera."
               />
             } @else {
-              @for (app of store.recentApplications(); track app.id) {
-                <ui-card
-                  [interactive]="true"
-                  [title]="app.company"
-                  [meta]="app.position"
-                  [status]="app.status"
-                  [badge]="app.isDemo ? 'Demo' : ''"
-                  [accessibilityLabel]="'Abrir ' + app.company + ', ' + app.position"
-                  (pressed)="nav.push(['/postulaciones', app.id])"
-                />
+              @for (app of store.recentApplications(); track app.id; let i = $index) {
+                <ui-enter [delayMs]="stagger(i)">
+                  <ui-card
+                    [interactive]="true"
+                    [title]="app.company"
+                    [meta]="app.position"
+                    [status]="app.status"
+                    [badge]="app.isDemo ? 'Demo' : ''"
+                    [accessibilityLabel]="'Abrir ' + app.company + ', ' + app.position"
+                    (pressed)="nav.push(['/postulaciones', app.id])"
+                  />
+                </ui-enter>
               }
             }
 
@@ -269,6 +281,10 @@ export class DashboardPage implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.store.refreshAll();
     await this.reminders.syncAll(this.store.interviews());
+  }
+
+  protected stagger(index: number): number {
+    return Math.min(index, 8) * 75;
   }
 
   protected async testNotification(): Promise<void> {

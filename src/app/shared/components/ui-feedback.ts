@@ -1,5 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, OnInit, computed, input } from '@angular/core';
 import { ActivityIndicator, Text, View } from '@ng-native/components';
+import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 import { NgIcon } from '@ng-native/icons';
 import {
   lucideAlertCircle,
@@ -10,11 +11,12 @@ import {
 export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
 
 /**
- * Status panel — not tappable, not a CTA. Quiet surface + icon + copy.
+ * Status panel — not tappable, not a CTA.
+ * Success plays a brief accent pulse so save/delete feedback is felt.
  */
 @Component({
   selector: 'ui-feedback',
-  imports: [ActivityIndicator, NgIcon, Text, View],
+  imports: [ActivityIndicator, NgIcon, Text, View, AnimatedStyle],
   template: `
     <view
       class="panel"
@@ -22,6 +24,7 @@ export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
       [class.kind-loading]="kind() === 'loading'"
       [class.kind-error]="kind() === 'error'"
       [class.kind-success]="kind() === 'success'"
+      [animatedStyle]="{ opacity: this.pulse, transform: [{ scale: this.scale }] }"
       accessibilityRole="summary"
       [accessibilityLabel]="a11y()"
       [accessibilityLiveRegion]="kind() === 'loading' ? 'polite' : 'none'"
@@ -73,10 +76,64 @@ export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
     }
   `,
 })
-export class UiFeedback {
+export class UiFeedback implements OnInit {
   readonly kind = input.required<UiFeedbackKind>();
   readonly title = input.required<string>();
   readonly message = input('');
+
+  protected readonly pulse = new Animated.Value(1);
+  protected readonly scale = new Animated.Value(1);
+
+  ngOnInit(): void {
+    if (this.kind() === 'success') {
+      this.playSuccessPulse();
+    } else {
+      // Soft enter for empty/error panels too (noticeable but calm).
+      this.pulse.setValue(0.4);
+      this.scale.setValue(0.97);
+      Animated.parallel([
+        Animated.timing(this.pulse, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(this.scale, {
+          toValue: 1,
+          duration: 420,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }
+
+  private playSuccessPulse(): void {
+    this.pulse.setValue(0.45);
+    this.scale.setValue(0.94);
+    Animated.parallel([
+      Animated.timing(this.pulse, {
+        toValue: 1,
+        duration: 560,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.timing(this.scale, {
+          toValue: 1.04,
+          duration: 240,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(this.scale, {
+          toValue: 1,
+          duration: 300,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }
 
   protected readonly iconSvg = computed(() => {
     switch (this.kind()) {

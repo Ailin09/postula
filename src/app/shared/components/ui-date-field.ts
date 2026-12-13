@@ -84,7 +84,7 @@ function toLocalIsoDate(d: Date): string {
     @if (openPicker()) {
       <modal
         [visible]="true"
-        animationType="slide"
+        animationType="fade"
         [transparent]="true"
         backdropColor="#00000099"
         (requestClose)="close()"
@@ -92,7 +92,7 @@ function toLocalIsoDate(d: Date): string {
         <safe-area-provider [reportInsets]="false" class="fill">
           <safe-area-view class="fill" [edges]="['bottom']">
             <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Cerrar" (press)="close()" />
-            <view class="sheet">
+            <view class="sheet sheet-enter">
               <text class="sheet-title">{{
                 step() === 'date' ? 'Elegí la fecha' : 'Elegí la hora'
               }}</text>
@@ -240,6 +240,16 @@ function toLocalIsoDate(d: Date): string {
     .backdrop {
       flex: 1;
     }
+    @keyframes postula-sheet-up {
+      from {
+        opacity: 0.55;
+        transform: translateY(56px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
     .sheet {
       background-color: #1e2024;
       border-top-left-radius: 20px;
@@ -248,6 +258,9 @@ function toLocalIsoDate(d: Date): string {
       border-color: #3a3c41;
       padding: 20px 16px 28px;
       gap: 12px;
+    }
+    .sheet-enter {
+      animation: postula-sheet-up 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .sheet-title {
       color: #f6f1e8;
@@ -303,8 +316,17 @@ function toLocalIsoDate(d: Date): string {
     .day-empty {
       min-height: 48px;
     }
+    @keyframes postula-day-pop {
+      from {
+        transform: scale(0.86);
+      }
+      to {
+        transform: scale(1);
+      }
+    }
     .day-selected {
       background-color: #f2a04a;
+      animation: postula-day-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .day-today {
       border-width: 1px;

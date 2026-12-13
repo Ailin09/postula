@@ -1,23 +1,27 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Pressable, Text, View } from '@ng-native/components';
+import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 import type { ApplicationStatus } from '../models/application-status.ts';
 import { UiStatusChip } from './ui-status-chip.ts';
 
 /**
  * List row (NOT a CTA button).
  * - Left accent rail + chevron = “abre detalle”
+ * - Press scale for clear tactile feedback
  * - Content is View-wrapped (Pressable alone was dropping / hiding text on device)
- * - Colors are literal hex so text never disappears if CSS vars don’t inherit
  */
 @Component({
   selector: 'ui-card',
-  imports: [Pressable, Text, View, UiStatusChip],
+  imports: [Pressable, Text, View, UiStatusChip, AnimatedStyle],
   template: `
     @if (interactive()) {
       <pressable
         class="hit"
         accessibilityRole="button"
         [accessibilityLabel]="a11y()"
+        [animatedStyle]="{ transform: [{ scale: this.scale }] }"
+        (pressIn)="onPressIn()"
+        (pressOut)="onPressOut()"
         (press)="pressed.emit()"
       >
         <view class="row">
@@ -139,7 +143,27 @@ export class UiCard {
   readonly accessibilityLabel = input<string | undefined>(undefined);
   readonly pressed = output<void>();
 
+  protected readonly scale = new Animated.Value(1);
+
   protected readonly a11y = computed(
     () => this.accessibilityLabel() || this.title(),
   );
+
+  protected onPressIn(): void {
+    Animated.timing(this.scale, {
+      toValue: 0.97,
+      duration: 110,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }
+
+  protected onPressOut(): void {
+    Animated.timing(this.scale, {
+      toValue: 1,
+      duration: 150,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }
 }
