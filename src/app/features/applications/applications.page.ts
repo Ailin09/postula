@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ScrollView, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { staggerDelay } from '../../core/theme/motion.ts';
 import type { ApplicationStatus } from '../../shared/models/application-status.ts';
 import { allApplicationStatuses } from '../../shared/models/status-meta.ts';
 import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
@@ -141,7 +142,7 @@ export class ApplicationsPage implements OnInit {
   protected readonly labelOf = (s: ApplicationStatus) => statusMeta(s).label;
 
   protected stagger(index: number): number {
-    return Math.min(index, 8) * 85;
+    return staggerDelay(index);
   }
 
   ngOnInit(): void {

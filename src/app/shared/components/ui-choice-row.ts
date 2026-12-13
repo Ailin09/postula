@@ -120,7 +120,7 @@ export type UiChoiceLayout = 'wrap' | 'scroll' | 'grid';
     .selected {
       border-color: #f2a04a;
       background-color: #34363c;
-      animation: postula-chip-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: postula-chip-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .chip-label {
       color: #b8b5ae;

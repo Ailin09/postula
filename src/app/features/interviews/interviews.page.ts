@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { ScrollView, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { staggerDelay } from '../../core/theme/motion.ts';
 import {
   interviewModalityLabels,
   interviewTypeLabels,
@@ -128,7 +129,7 @@ export class InterviewsPage implements OnInit {
   protected readonly formatReminderLabel = formatReminderLabel;
 
   protected stagger(index: number): number {
-    return Math.min(index, 8) * 85;
+    return staggerDelay(index);
   }
   protected readonly interviewTypeLabels = interviewTypeLabels;
   protected readonly interviewModalityLabels = interviewModalityLabels;

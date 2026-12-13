@@ -1,10 +1,11 @@
 import { Component, OnInit, input } from '@angular/core';
 import { View } from '@ng-native/components';
 import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
+import { motion } from '../../core/theme/motion.ts';
 
 /**
- * Screen / list-item enter via RN Animated (useNativeDriver).
- * CSS keyframes alone were not felt on device; this path matches button press motion.
+ * Short screen / list enter (RN Animated, useNativeDriver).
+ * OS-feel: ~220ms, small rise — not a long web fade/rise.
  */
 @Component({
   selector: 'ui-enter',
@@ -31,35 +32,37 @@ import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animation
   `,
 })
 export class UiEnter implements OnInit {
-  /** Stagger delay in ms (e.g. index * 80). Capped in ngOnInit. */
+  /** Stagger delay in ms (prefer staggerDelay() from motion tokens). */
   readonly delayMs = input(0);
 
   protected readonly opacity = new Animated.Value(0);
-  protected readonly translateY = new Animated.Value(36);
-  protected readonly scale = new Animated.Value(0.94);
+  protected readonly translateY = new Animated.Value(motion.enterY);
+  protected readonly scale = new Animated.Value(motion.enterScaleFrom);
 
   ngOnInit(): void {
-    const delay = Math.min(Math.max(this.delayMs(), 0), 800);
+    const delay = Math.min(Math.max(this.delayMs(), 0), 200);
+    const duration = motion.enterMs;
+    const easing = Easing.out(Easing.cubic);
     Animated.parallel([
       Animated.timing(this.opacity, {
         toValue: 1,
-        duration: 720,
+        duration,
         delay,
-        easing: Easing.out(Easing.cubic),
+        easing,
         useNativeDriver: true,
       }),
       Animated.timing(this.translateY, {
         toValue: 0,
-        duration: 720,
+        duration,
         delay,
-        easing: Easing.out(Easing.cubic),
+        easing,
         useNativeDriver: true,
       }),
       Animated.timing(this.scale, {
         toValue: 1,
-        duration: 720,
+        duration,
         delay,
-        easing: Easing.out(Easing.cubic),
+        easing,
         useNativeDriver: true,
       }),
     ]).start();

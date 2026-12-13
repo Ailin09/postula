@@ -7,8 +7,10 @@ import {
   Text,
   View,
 } from '@ng-native/components';
+import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 import { DateTimePicker } from '@ng-native/expo';
 import { nativePlatform } from '@ng-native/fabric';
+import { motion } from '../../core/theme/motion.ts';
 import {
   parseFriendlyDate,
   parseFriendlyDateTime,
@@ -80,6 +82,7 @@ function parseValue(raw: string, mode: UiDateMode): Date {
     SafeAreaView,
     Text,
     View,
+    AnimatedStyle,
   ],
   template: `
     <view class="field">
@@ -88,6 +91,9 @@ function parseValue(raw: string, mode: UiDateMode): Date {
         class="trigger"
         accessibilityRole="button"
         [accessibilityLabel]="label() + ', ' + (display() || placeholder())"
+        [animatedStyle]="{ transform: [{ scale: this.triggerScale }] }"
+        (pressIn)="onTriggerIn()"
+        (pressOut)="onTriggerOut()"
         (press)="open()"
       >
         <view class="trigger-copy">
@@ -108,9 +114,9 @@ function parseValue(raw: string, mode: UiDateMode): Date {
     @if (iosOpen()) {
       <modal
         [visible]="true"
-        animationType="fade"
+        animationType="slide"
         [transparent]="true"
-        backdropColor="#000000AA"
+        backdropColor="#00000088"
         (requestClose)="closeIos()"
       >
         <safe-area-provider [reportInsets]="false" class="fill">
@@ -274,8 +280,27 @@ export class UiDateField {
   protected readonly iosDraft = signal(new Date());
   protected readonly iosStep = signal<'date' | 'time'>('date');
   protected readonly isAndroid = nativePlatform() === 'android';
+  protected readonly triggerScale = new Animated.Value(1);
 
   protected readonly display = computed(() => this.value().trim());
+
+  protected onTriggerIn(): void {
+    Animated.timing(this.triggerScale, {
+      toValue: motion.pressScaleRow,
+      duration: motion.pressInMs,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }
+
+  protected onTriggerOut(): void {
+    Animated.spring(this.triggerScale, {
+      toValue: 1,
+      friction: 8,
+      tension: 240,
+      useNativeDriver: true,
+    }).start();
+  }
 
   protected readonly triggerCaption = computed(() => {
     switch (this.mode()) {

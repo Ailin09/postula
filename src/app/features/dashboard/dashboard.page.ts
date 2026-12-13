@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { InterviewReminderService } from '../../core/services/interview-reminder.service.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { staggerDelay } from '../../core/theme/motion.ts';
 import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
@@ -58,7 +59,7 @@ import {
               <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
             }
 
-            <ui-enter [delayMs]="40">
+            <ui-enter [delayMs]="28">
               <view class="stats-row">
                 <view class="stat">
                   <text class="stat-value">{{ store.activeCount() }}</text>
@@ -71,7 +72,7 @@ import {
               </view>
             </ui-enter>
 
-            <ui-enter [delayMs]="100">
+            <ui-enter [delayMs]="56">
               <view
                 class="reminders-strip"
                 accessibilityRole="text"
@@ -85,7 +86,7 @@ import {
               </view>
             </ui-enter>
 
-            <ui-enter [delayMs]="160">
+            <ui-enter [delayMs]="84">
               <ui-button
                 label="Nueva postulación"
                 variant="primary"
@@ -273,6 +274,6 @@ export class DashboardPage implements OnInit {
   }
 
   protected stagger(index: number): number {
-    return Math.min(index, 8) * 85;
+    return staggerDelay(index);
   }
 }

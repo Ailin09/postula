@@ -46,12 +46,12 @@ import { Text, View } from '@ng-native/components';
       background-color: #1e2024;
       border-width: 1px;
       border-color: #3a3c41;
-      animation: postula-enter-soft 500ms ease-out both;
+      animation: postula-enter-soft 200ms ease-out both;
     }
     @keyframes postula-enter-soft {
       from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(6px);
       }
       to {
         opacity: 1;

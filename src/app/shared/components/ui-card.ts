@@ -1,13 +1,14 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Pressable, Text, View } from '@ng-native/components';
 import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
+import { motion } from '../../core/theme/motion.ts';
 import type { ApplicationStatus } from '../models/application-status.ts';
 import { UiStatusChip } from './ui-status-chip.ts';
 
 /**
  * List row (NOT a CTA button).
  * - Left accent rail + chevron = “abre detalle”
- * - Press scale for clear tactile feedback
+ * - Light press scale (OS row, not web card hover)
  * - Content is View-wrapped (Pressable alone was dropping / hiding text on device)
  */
 @Component({
@@ -153,18 +154,18 @@ export class UiCard {
 
   protected onPressIn(): void {
     Animated.timing(this.scale, {
-      toValue: 0.97,
-      duration: 110,
+      toValue: motion.pressScaleRow,
+      duration: motion.pressInMs,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
   }
 
   protected onPressOut(): void {
-    Animated.timing(this.scale, {
+    Animated.spring(this.scale, {
       toValue: 1,
-      duration: 150,
-      easing: Easing.out(Easing.cubic),
+      friction: 8,
+      tension: 240,
       useNativeDriver: true,
     }).start();
   }

@@ -1,13 +1,14 @@
 import { Component, computed, input, output } from '@angular/core';
 import { Pressable, Text } from '@ng-native/components';
 import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
+import { motion } from '../../core/theme/motion.ts';
 
 export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
 
 /**
  * CTA control — visually distinct from list rows (ui-card):
  * centered label, filled/outlined pill, no chevron, no left rail.
- * Press scale via Animated (CSS :active is easy to miss on device).
+ * Snappy press scale (OS-feel); CSS :active is easy to miss on device.
  */
 @Component({
   selector: 'ui-button',
@@ -113,18 +114,18 @@ export class UiButton {
       return;
     }
     Animated.timing(this.scale, {
-      toValue: 0.92,
-      duration: 100,
+      toValue: motion.pressScaleButton,
+      duration: motion.pressInMs,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();
   }
 
   protected onPressOut(): void {
-    Animated.timing(this.scale, {
+    Animated.spring(this.scale, {
       toValue: 1,
-      duration: 160,
-      easing: Easing.out(Easing.cubic),
+      friction: 7,
+      tension: 220,
       useNativeDriver: true,
     }).start();
   }

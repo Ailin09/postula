@@ -7,6 +7,7 @@ import {
   lucideCheckCircle2,
   lucideInbox,
 } from '@ng-icons/lucide';
+import { motion } from '../../core/theme/motion.ts';
 
 export type UiFeedbackKind = 'empty' | 'loading' | 'error' | 'success';
 
@@ -88,19 +89,19 @@ export class UiFeedback implements OnInit {
     if (this.kind() === 'success') {
       this.playSuccessPulse();
     } else {
-      // Soft enter for empty/error panels too (noticeable but calm).
-      this.pulse.setValue(0.4);
-      this.scale.setValue(0.97);
+      // Short panel enter — calm, not a long web fade.
+      this.pulse.setValue(0.55);
+      this.scale.setValue(0.98);
       Animated.parallel([
         Animated.timing(this.pulse, {
           toValue: 1,
-          duration: 420,
+          duration: motion.feedbackMs,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(this.scale, {
           toValue: 1,
-          duration: 420,
+          duration: motion.feedbackMs,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
@@ -109,25 +110,25 @@ export class UiFeedback implements OnInit {
   }
 
   private playSuccessPulse(): void {
-    this.pulse.setValue(0.45);
-    this.scale.setValue(0.94);
+    this.pulse.setValue(0.55);
+    this.scale.setValue(0.97);
     Animated.parallel([
       Animated.timing(this.pulse, {
         toValue: 1,
-        duration: 560,
+        duration: motion.successPulseMs,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
       Animated.sequence([
         Animated.timing(this.scale, {
-          toValue: 1.04,
-          duration: 240,
+          toValue: 1.02,
+          duration: 120,
           easing: Easing.out(Easing.quad),
           useNativeDriver: true,
         }),
         Animated.timing(this.scale, {
           toValue: 1,
-          duration: 300,
+          duration: 120,
           easing: Easing.inOut(Easing.quad),
           useNativeDriver: true,
         }),

@@ -1,19 +1,24 @@
 import { Component, input, output } from '@angular/core';
 import { Pressable, Text, View } from '@ng-native/components';
+import { Animated, AnimatedStyle, Easing } from '@ng-native/components/animations';
 import { NgIcon } from '@ng-native/icons';
 import { lucideMessageCircle } from '@ng-icons/lucide';
+import { motion } from '../../core/theme/motion.ts';
 
 /**
- * Clear WhatsApp share CTA — label + icon, ≥48dp hit target.
+ * Clear WhatsApp share CTA — label + icon, ≥48dp hit target, snappy press.
  */
 @Component({
   selector: 'ui-whatsapp-share-button',
-  imports: [NgIcon, Pressable, Text, View],
+  imports: [NgIcon, Pressable, Text, View, AnimatedStyle],
   template: `
     <pressable
       class="btn"
       accessibilityRole="button"
       [accessibilityLabel]="accessibilityLabel()"
+      [animatedStyle]="{ transform: [{ scale: this.scale }] }"
+      (pressIn)="onPressIn()"
+      (pressOut)="onPressOut()"
       (press)="pressed.emit()"
     >
       <view class="row">
@@ -55,4 +60,23 @@ export class UiWhatsAppShareButton {
   );
   readonly pressed = output<void>();
   protected readonly icon = lucideMessageCircle;
+  protected readonly scale = new Animated.Value(1);
+
+  protected onPressIn(): void {
+    Animated.timing(this.scale, {
+      toValue: motion.pressScaleButton,
+      duration: motion.pressInMs,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }
+
+  protected onPressOut(): void {
+    Animated.spring(this.scale, {
+      toValue: 1,
+      friction: 7,
+      tension: 220,
+      useNativeDriver: true,
+    }).start();
+  }
 }
