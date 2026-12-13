@@ -2,6 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView, Text, View } from '@ng-native/components';
 import { NgIcon } from '@ng-native/icons';
+import {
+  isSqliteMissingFromBuild,
+  SQLITE_MISSING_SHORT_ES,
+} from '../../core/database/sqlite-availability.ts';
 import { OnboardingService } from '../../core/services/onboarding.service.ts';
 import { postulaMarkSvg } from '../../shared/brand/postula-mark.ts';
 import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
@@ -155,7 +159,11 @@ export class OnboardingPage {
       await this.router.navigateByUrl('/');
     } catch (e) {
       this.error.set(
-        e instanceof Error ? e.message : 'No se pudo completar el onboarding.',
+        isSqliteMissingFromBuild(e)
+          ? SQLITE_MISSING_SHORT_ES
+          : e instanceof Error
+            ? e.message
+            : 'No se pudo completar el onboarding.',
       );
     } finally {
       this.busy.set(false);

@@ -1,20 +1,41 @@
 import { Component, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { SafeAreaProvider } from '@ng-native/components';
+import { SafeAreaProvider, View } from '@ng-native/components';
 import { ColorScheme, StatusBar } from '@ng-native/device';
 import { Notifications } from '@ng-native/expo/notifications';
 import { NativeStackOutlet } from '@ng-native/router';
+import { StorageHealthService } from './core/services/storage-health.service.ts';
+import { UiAssistantLoading } from './shared/components/ui-assistant-loading.ts';
+import { UiStorageGate } from './shared/components/ui-storage-gate.ts';
 
 /**
  * App shell: native stack outlet under a safe-area provider.
  * Theme tokens live in this file's `styles` (Angular Native forbids imported values there).
+ * Storage is probed before the router mounts so a missing expo-sqlite shows a Spanish gate.
  */
 @Component({
-  imports: [NativeStackOutlet, SafeAreaProvider],
+  imports: [
+    NativeStackOutlet,
+    SafeAreaProvider,
+    UiAssistantLoading,
+    UiStorageGate,
+    View,
+  ],
   selector: 'app-root',
   template: `
     <safe-area-provider class="root">
-      <native-stack-outlet />
+      @if (!storage.ready()) {
+        <view class="boot">
+          <ui-assistant-loading
+            title="Abriendo POSTULA"
+            message="Comprobando almacenamiento local…"
+          />
+        </view>
+      } @else if (!storage.available()) {
+        <ui-storage-gate [detail]="storage.detail()!" />
+      } @else {
+        <native-stack-outlet />
+      }
     </safe-area-provider>
   `,
   styles: `
@@ -40,15 +61,22 @@ import { NativeStackOutlet } from '@ng-native/router';
       flex: 1;
       background-color: var(--postula-bg);
     }
+    .boot {
+      flex: 1;
+      justify-content: center;
+      padding: 24px;
+    }
   `,
 })
 export class App {
   private readonly notifications = inject(Notifications);
   private readonly router = inject(Router);
+  protected readonly storage = inject(StorageHealthService);
 
   constructor() {
     inject(ColorScheme).set('dark');
     inject(StatusBar).set({ style: 'light' });
+    void this.storage.probe();
 
     // Route once when a notification is tapped (including cold start).
     effect(() => {

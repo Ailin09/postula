@@ -1,4 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
+import {
+  isSqliteMissingFromBuild,
+  SQLITE_MISSING_SHORT_ES,
+} from '../database/sqlite-availability.ts';
 import { SettingsRepository } from '../repositories/settings.repository.ts';
 import { DemoDataService } from './demo-data.service.ts';
 
@@ -20,7 +24,11 @@ export class OnboardingService {
       this.error.set(null);
     } catch (e) {
       this.error.set(
-        e instanceof Error ? e.message : 'No se pudo leer el onboarding.',
+        isSqliteMissingFromBuild(e)
+          ? SQLITE_MISSING_SHORT_ES
+          : e instanceof Error
+            ? e.message
+            : 'No se pudo leer el onboarding.',
       );
     } finally {
       this.ready.set(true);

@@ -13,6 +13,10 @@ import {
   validateInterview,
   validateJobApplication,
 } from '../../shared/utils/validation.ts';
+import {
+  isSqliteMissingFromBuild,
+  SQLITE_MISSING_SHORT_ES,
+} from '../database/sqlite-availability.ts';
 import { ApplicationRepository } from '../repositories/application.repository.ts';
 import { InterviewRepository } from '../repositories/interview.repository.ts';
 import { AnalyticsService } from './analytics.service.ts';
@@ -77,7 +81,11 @@ export class JobSearchStore {
       this.interviews.set(allInterviews);
     } catch (e) {
       this.error.set(
-        e instanceof Error ? e.message : 'No se pudieron cargar los datos.',
+        isSqliteMissingFromBuild(e)
+          ? SQLITE_MISSING_SHORT_ES
+          : e instanceof Error
+            ? e.message
+            : 'No se pudieron cargar los datos.',
       );
       this.haptics.error();
     } finally {

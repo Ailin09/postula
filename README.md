@@ -58,7 +58,9 @@ POSTULA elige Angular Native para que una app de **agenda** se sienta como produ
 
 ```sh
 npm install
-npm start                 # Metro → escaneá el QR con Expo Go
+npx expo run:android      # recomendado: build nativo con expo-sqlite
+# o UI rápida (Expo Go SDK 58 actualizado):
+npm start
 # Si PC y celular no comparten Wi‑Fi:
 npx expo start --tunnel ngrok
 ```
@@ -68,13 +70,15 @@ npm run typecheck
 npm test                  # Vitest (Node)
 ```
 
+**SQLite:** la app usa `@ng-native/expo/database` → `expo-sqlite`. En SDK 58 está incluido en Expo Go; si el cliente no trae el módulo, POSTULA muestra una pantalla en español (no crashea) y pide `npx expo run:android` o APK EAS.
+
 Guías en el repo / store del proyecto:
 
-- [`docs/run-on-pc.md`](docs/run-on-pc.md) — clonar y abrir en Expo Go
+- [`docs/run-on-pc.md`](docs/run-on-pc.md) — Windows: branch tip + Expo Go vs `run:android`
 - [`docs/notifications-testing.md`](docs/notifications-testing.md) — límites de Expo Go vs build
 - [`docs/eas-apk.md`](docs/eas-apk.md) — generar APK **preview** con EAS (lo construís vos; no hay APK prepublicado inventado)
 
-> **Nota:** “Create project” en Expo Application Services **no** es Expo Go. Para UI usá Expo Go; para notificaciones OS reales, un build EAS preview/dev.
+> **Nota:** “Create project” en Expo Application Services **no** es Expo Go. Para notificaciones OS reales y SQLite garantizado, usá development build / EAS preview.
 
 ## Estructura breve
 
