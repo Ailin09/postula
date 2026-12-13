@@ -71,7 +71,7 @@ import {
               mode="datetime"
               [(value)]="scheduledAt"
               [error]="errors()['scheduledAt'] ?? ''"
-              hint="Abrí el calendario y después elegí la hora."
+              hint="Tocá para elegir fecha y después la hora (reloj del sistema)."
               placeholder="Elegí fecha y hora"
             />
             <ui-choice-row label="Tipo" [options]="typeOptions" [(value)]="interviewType" />

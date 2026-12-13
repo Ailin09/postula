@@ -115,8 +115,8 @@ import { formatDateTime } from '../../shared/utils/format.ts';
       background-color: var(--postula-bg, #17191d);
     }
     .body {
-      gap: 14px;
-      padding: 16px 16px 40px;
+      gap: 16px;
+      padding: 20px 18px 48px;
     }
   `,
   host: { style: 'flex: 1' },
@@ -128,7 +128,7 @@ export class InterviewsPage implements OnInit {
   protected readonly formatReminderLabel = formatReminderLabel;
 
   protected stagger(index: number): number {
-    return Math.min(index, 8) * 75;
+    return Math.min(index, 8) * 85;
   }
   protected readonly interviewTypeLabels = interviewTypeLabels;
   protected readonly interviewModalityLabels = interviewModalityLabels;

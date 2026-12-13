@@ -173,21 +173,6 @@ import {
               }
             }
 
-            <ui-section-title label="Probar notificaciones" />
-            <ui-button
-              label="Probar aviso en 15 s"
-              variant="secondary"
-              accessibilityLabel="Programar una notificación de prueba en quince segundos"
-              (pressed)="testNotification()"
-            />
-            @if (reminders.lastMessage()) {
-              <ui-feedback
-                kind="empty"
-                title="Estado del aviso"
-                [message]="reminders.lastMessage()!"
-              />
-            }
-
             <ui-button
               label="Eliminar datos demo"
               variant="ghost"
@@ -210,58 +195,62 @@ import {
       background-color: var(--postula-bg, #17191d);
     }
     .body {
-      gap: 14px;
-      padding: 16px 16px 40px;
+      gap: 18px;
+      padding: 20px 18px 48px;
     }
     .stats-row {
       flex-direction: row;
-      gap: 10px;
+      gap: 12px;
     }
     .stat {
       flex: 1;
-      min-height: 76px;
-      padding: 14px;
-      border-radius: 12px;
-      background-color: #292b30;
+      min-height: 88px;
+      padding: 16px 16px 14px;
+      border-radius: 16px;
+      background-color: #2a2c31;
       border-width: 1px;
       border-color: #3a3c41;
-      gap: 4px;
+      gap: 6px;
     }
     .stat-value {
       color: #f6f1e8;
-      font-size: 24px;
+      font-size: 30px;
       font-weight: 700;
+      letter-spacing: -0.4px;
     }
     .stat-label {
       color: #b8b5ae;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
     }
     .reminders-strip {
       flex-direction: row;
       align-items: baseline;
-      gap: 8px;
-      min-height: 48px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      background-color: #34363c;
+      gap: 10px;
+      min-height: 56px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background-color: #35373d;
       border-width: 1px;
       border-color: #3a3c41;
     }
     .reminders-kicker {
       color: #f2a04a;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.6px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
     }
     .reminders-value {
       color: #f6f1e8;
-      font-size: 20px;
+      font-size: 24px;
       font-weight: 700;
     }
     .reminders-hint {
       color: #b8b5ae;
-      font-size: 13px;
+      font-size: 14px;
     }
   `,
   host: { style: 'flex: 1' },
@@ -284,10 +273,6 @@ export class DashboardPage implements OnInit {
   }
 
   protected stagger(index: number): number {
-    return Math.min(index, 8) * 75;
-  }
-
-  protected async testNotification(): Promise<void> {
-    await this.reminders.scheduleSmokeTest(15);
+    return Math.min(index, 8) * 85;
   }
 }

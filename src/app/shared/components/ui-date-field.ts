@@ -7,6 +7,8 @@ import {
   Text,
   View,
 } from '@ng-native/components';
+import { DateTimePicker } from '@ng-native/expo';
+import { nativePlatform } from '@ng-native/fabric';
 import {
   parseFriendlyDate,
   parseFriendlyDateTime,
@@ -14,65 +16,87 @@ import {
   toFriendlyDateTime,
 } from '../utils/datetime.ts';
 
-export type UiDateMode = 'date' | 'datetime';
+export type UiDateMode = 'date' | 'time' | 'datetime';
 
-interface DayCell {
-  readonly key: string;
-  readonly day: number | null;
-  readonly isoDate: string | null;
-  readonly inMonth: boolean;
-  readonly selected: boolean;
-  readonly today: boolean;
+function pad(n: number): string {
+  return n < 10 ? `0${n}` : String(n);
 }
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
-const MONTHS_ES = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-] as const;
-
-function startOfDay(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+function toLocalDateString(d: Date): string {
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-function toLocalIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+function toLocalTimeString(d: Date): string {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toLocalDateTimeString(d: Date): string {
+  return `${toLocalDateString(d)} ${toLocalTimeString(d)}`;
+}
+
+function parseValue(raw: string, mode: UiDateMode): Date {
+  const trimmed = raw.trim();
+  if (trimmed) {
+    if (mode === 'datetime') {
+      const iso = parseFriendlyDateTime(trimmed);
+      if (iso) {
+        return new Date(iso);
+      }
+    } else if (mode === 'date') {
+      const iso = parseFriendlyDate(trimmed);
+      if (iso) {
+        return new Date(iso);
+      }
+    } else if (mode === 'time') {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+      if (m) {
+        const d = new Date();
+        d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+        return d;
+      }
+    }
+  }
+  const fallback = new Date();
+  if (mode !== 'time') {
+    fallback.setDate(fallback.getDate() + (mode === 'datetime' ? 1 : 0));
+  }
+  fallback.setHours(10, 0, 0, 0);
+  return fallback;
 }
 
 /**
- * Date / date-time field: opens a native-feeling calendar modal (no typed ISO).
- * Display stays DD/MM/AAAA (+ HH:mm). Value model is the same friendly string
- * used by validation / save converters.
+ * Native calendar / clock field (no typed ISO).
+ * - Android: system dialog via DateTimePickerAndroid.open
+ * - iOS: system DateTimePicker in a sheet (displayIOS spinner)
+ * Display stays DD/MM/AAAA (+ HH:mm).
  */
 @Component({
   selector: 'ui-date-field',
-  imports: [Modal, Pressable, SafeAreaProvider, SafeAreaView, Text, View],
+  imports: [
+    DateTimePicker,
+    Modal,
+    Pressable,
+    SafeAreaProvider,
+    SafeAreaView,
+    Text,
+    View,
+  ],
   template: `
     <view class="field">
       <text class="label">{{ label() }}</text>
       <pressable
         class="trigger"
         accessibilityRole="button"
-        [accessibilityLabel]="label() + ', ' + (display() || 'elegir fecha')"
+        [accessibilityLabel]="label() + ', ' + (display() || placeholder())"
         (press)="open()"
       >
-        <text class="trigger-text" [class.placeholder]="!display()">{{
-          display() || placeholder()
-        }}</text>
-        <text class="trigger-icon">Fecha</text>
+        <view class="trigger-copy">
+          <text class="trigger-text" [class.placeholder]="!display()">{{
+            display() || placeholder()
+          }}</text>
+          <text class="trigger-caption">{{ triggerCaption() }}</text>
+        </view>
+        <text class="trigger-affordance">▼</text>
       </pressable>
       @if (error()) {
         <text class="error">{{ error() }}</text>
@@ -81,105 +105,50 @@ function toLocalIsoDate(d: Date): string {
       }
     </view>
 
-    @if (openPicker()) {
+    @if (iosOpen()) {
       <modal
         [visible]="true"
         animationType="fade"
         [transparent]="true"
-        backdropColor="#00000099"
-        (requestClose)="close()"
+        backdropColor="#000000AA"
+        (requestClose)="closeIos()"
       >
         <safe-area-provider [reportInsets]="false" class="fill">
           <safe-area-view class="fill" [edges]="['bottom']">
-            <pressable class="backdrop" accessibilityRole="button" accessibilityLabel="Cerrar" (press)="close()" />
-            <view class="sheet sheet-enter">
-              <text class="sheet-title">{{
-                step() === 'date' ? 'Elegí la fecha' : 'Elegí la hora'
-              }}</text>
-
-              @if (step() === 'date') {
-                <view class="month-nav">
-                  <pressable class="nav-btn" accessibilityRole="button" accessibilityLabel="Mes anterior" (press)="prevMonth()">
-                    <text class="nav-label">‹</text>
-                  </pressable>
-                  <text class="month-label">{{ monthLabel() }}</text>
-                  <pressable class="nav-btn" accessibilityRole="button" accessibilityLabel="Mes siguiente" (press)="nextMonth()">
-                    <text class="nav-label">›</text>
-                  </pressable>
-                </view>
-
-                <view class="week-row">
-                  @for (w of weekdays; track w) {
-                    <text class="weekday">{{ w }}</text>
-                  }
-                </view>
-
-                <view class="grid">
-                  @for (cell of dayCells(); track cell.key) {
-                    @if (cell.inMonth && cell.isoDate) {
-                      <pressable
-                        class="day"
-                        [class.day-selected]="cell.selected"
-                        [class.day-today]="cell.today && !cell.selected"
-                        accessibilityRole="button"
-                        [accessibilityLabel]="'Día ' + cell.day"
-                        [accessibilityState]="{ selected: cell.selected }"
-                        (press)="selectDay(cell.isoDate!)"
-                      >
-                        <text
-                          class="day-text"
-                          [class.day-text-selected]="cell.selected"
-                          >{{ cell.day }}</text
-                        >
-                      </pressable>
-                    } @else {
-                      <view class="day day-empty" />
-                    }
-                  }
-                </view>
-
-                <pressable class="primary" accessibilityRole="button" accessibilityLabel="Confirmar fecha" (press)="confirmDate()">
-                  <text class="primary-text">{{
-                    mode() === 'datetime' ? 'Continuar' : 'Usar esta fecha'
-                  }}</text>
-                </pressable>
-              } @else {
-                <view class="time-block">
-                  <view class="time-col">
-                    <text class="time-caption">Hora</text>
-                    <view class="stepper">
-                      <pressable class="step-btn" accessibilityRole="button" accessibilityLabel="Bajar hora" (press)="bumpHour(-1)">
-                        <text class="step-label">−</text>
-                      </pressable>
-                      <text class="time-value">{{ pad(hour()) }}</text>
-                      <pressable class="step-btn" accessibilityRole="button" accessibilityLabel="Subir hora" (press)="bumpHour(1)">
-                        <text class="step-label">+</text>
-                      </pressable>
-                    </view>
-                  </view>
-                  <text class="time-sep">:</text>
-                  <view class="time-col">
-                    <text class="time-caption">Minutos</text>
-                    <view class="stepper">
-                      <pressable class="step-btn" accessibilityRole="button" accessibilityLabel="Bajar minutos" (press)="bumpMinute(-5)">
-                        <text class="step-label">−</text>
-                      </pressable>
-                      <text class="time-value">{{ pad(minute()) }}</text>
-                      <pressable class="step-btn" accessibilityRole="button" accessibilityLabel="Subir minutos" (press)="bumpMinute(5)">
-                        <text class="step-label">+</text>
-                      </pressable>
-                    </view>
-                  </view>
-                </view>
-                <pressable class="secondary" accessibilityRole="button" accessibilityLabel="Volver a la fecha" (press)="step.set('date')">
-                  <text class="secondary-text">Volver a la fecha</text>
-                </pressable>
-                <pressable class="primary" accessibilityRole="button" accessibilityLabel="Confirmar fecha y hora" (press)="confirmDateTime()">
-                  <text class="primary-text">Usar fecha y hora</text>
-                </pressable>
-              }
-
-              <pressable class="ghost" accessibilityRole="button" accessibilityLabel="Cancelar" (press)="close()">
+            <pressable
+              class="backdrop"
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+              (press)="closeIos()"
+            />
+            <view class="sheet">
+              <text class="sheet-title">{{ iosTitle() }}</text>
+              <date-time-picker
+                class="picker"
+                [mode]="iosPickerMode()"
+                displayIOS="spinner"
+                themeVariant="dark"
+                accentColor="#F2A04A"
+                textColor="#F6F1E8"
+                locale="es_AR"
+                [minuteInterval]="5"
+                [date]="iosDraft()"
+                (change)="onIosChange($event)"
+              />
+              <pressable
+                class="primary"
+                accessibilityRole="button"
+                accessibilityLabel="Usar esta fecha"
+                (press)="confirmIos()"
+              >
+                <text class="primary-text">Usar esta fecha</text>
+              </pressable>
+              <pressable
+                class="ghost"
+                accessibilityRole="button"
+                accessibilityLabel="Cancelar"
+                (press)="closeIos()"
+              >
                 <text class="ghost-text">Cancelar</text>
               </pressable>
             </view>
@@ -199,36 +168,47 @@ function toLocalIsoDate(d: Date): string {
       color: #f6f1e8;
       font-size: 15px;
       font-weight: 600;
+      letter-spacing: 0.2px;
     }
     .trigger {
-      min-height: 52px;
-      padding: 14px 14px;
-      border-radius: 12px;
+      min-height: 56px;
+      padding: 12px 16px;
+      border-radius: 14px;
       border-width: 1px;
       border-color: #3a3c41;
-      background-color: #292b30;
+      background-color: #2a2c31;
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
     }
+    .trigger-copy {
+      flex: 1;
+      gap: 2px;
+      padding-right: 12px;
+    }
     .trigger-text {
       color: #f6f1e8;
-      font-size: 16px;
-      flex: 1;
+      font-size: 17px;
+      font-weight: 600;
     }
     .placeholder {
       color: #8a8780;
+      font-weight: 500;
     }
-    .trigger-icon {
-      color: #f2a04a;
+    .trigger-caption {
+      color: #b8b5ae;
       font-size: 13px;
+    }
+    .trigger-affordance {
+      color: #f2a04a;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.5px;
-      margin-left: 8px;
+      padding: 8px;
     }
     .hint {
       color: #b8b5ae;
       font-size: 13px;
+      line-height: 18px;
     }
     .error {
       color: #e47777;
@@ -240,183 +220,38 @@ function toLocalIsoDate(d: Date): string {
     .backdrop {
       flex: 1;
     }
-    @keyframes postula-sheet-up {
-      from {
-        opacity: 0.55;
-        transform: translateY(56px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
     .sheet {
       background-color: #1e2024;
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
       border-width: 1px;
       border-color: #3a3c41;
       padding: 20px 16px 28px;
-      gap: 12px;
-    }
-    .sheet-enter {
-      animation: postula-sheet-up 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      gap: 14px;
     }
     .sheet-title {
       color: #f6f1e8;
       font-size: 18px;
       font-weight: 700;
-      margin-bottom: 4px;
     }
-    .month-nav {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .nav-btn {
-      min-width: 48px;
-      min-height: 48px;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-      background-color: #292b30;
-    }
-    .nav-label {
-      color: #f2a04a;
-      font-size: 28px;
-      font-weight: 300;
-    }
-    .month-label {
-      color: #f6f1e8;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .week-row {
-      flex-direction: row;
-    }
-    .weekday {
-      width: 14.28%;
-      text-align: center;
-      color: #b8b5ae;
-      font-size: 13px;
-      font-weight: 600;
-      padding-bottom: 6px;
-    }
-    .grid {
-      flex-direction: row;
-      flex-wrap: wrap;
-    }
-    .day {
-      width: 14.28%;
-      min-height: 48px;
-      align-items: center;
-      justify-content: center;
-      border-radius: 12px;
-    }
-    .day-empty {
-      min-height: 48px;
-    }
-    @keyframes postula-day-pop {
-      from {
-        transform: scale(0.86);
-      }
-      to {
-        transform: scale(1);
-      }
-    }
-    .day-selected {
-      background-color: #f2a04a;
-      animation: postula-day-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .day-today {
-      border-width: 1px;
-      border-color: #f2a04a;
-    }
-    .day-text {
-      color: #f6f1e8;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .day-text-selected {
-      color: #17191d;
-    }
-    .time-block {
-      flex-direction: row;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 12px 0;
-    }
-    .time-col {
-      align-items: center;
-      gap: 8px;
-    }
-    .time-caption {
-      color: #b8b5ae;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .stepper {
-      flex-direction: row;
-      align-items: center;
-      gap: 10px;
-    }
-    .step-btn {
-      min-width: 48px;
-      min-height: 48px;
-      border-radius: 12px;
-      background-color: #292b30;
-      border-width: 1px;
-      border-color: #3a3c41;
-      align-items: center;
-      justify-content: center;
-    }
-    .step-label {
-      color: #f2a04a;
-      font-size: 22px;
-      font-weight: 700;
-    }
-    .time-value {
-      color: #f6f1e8;
-      font-size: 28px;
-      font-weight: 700;
-      min-width: 48px;
-      text-align: center;
-    }
-    .time-sep {
-      color: #f6f1e8;
-      font-size: 28px;
-      font-weight: 700;
-      margin-top: 18px;
+    .picker {
+      align-self: stretch;
+      min-height: 180px;
     }
     .primary {
-      min-height: 52px;
+      min-height: 54px;
       border-radius: 28px;
       background-color: #f2a04a;
       align-items: center;
       justify-content: center;
-      margin-top: 8px;
     }
     .primary-text {
       color: #17191d;
       font-size: 16px;
       font-weight: 700;
     }
-    .secondary {
-      min-height: 48px;
-      border-radius: 28px;
-      border-width: 1px;
-      border-color: #f6f1e8;
-      align-items: center;
-      justify-content: center;
-    }
-    .secondary-text {
-      color: #f6f1e8;
-      font-size: 15px;
-      font-weight: 600;
-    }
     .ghost {
-      min-height: 44px;
+      min-height: 48px;
       align-items: center;
       justify-content: center;
     }
@@ -435,168 +270,144 @@ export class UiDateField {
   readonly placeholder = input('Elegí en el calendario');
   readonly changed = output<string>();
 
-  protected readonly openPicker = signal(false);
-  protected readonly step = signal<'date' | 'time'>('date');
-  protected readonly cursor = signal(startOfDay(new Date()));
-  protected readonly selectedDay = signal<Date | null>(null);
-  protected readonly hour = signal(10);
-  protected readonly minute = signal(0);
-  protected readonly weekdays = WEEKDAYS;
+  protected readonly iosOpen = signal(false);
+  protected readonly iosDraft = signal(new Date());
+  protected readonly iosStep = signal<'date' | 'time'>('date');
+  protected readonly isAndroid = nativePlatform() === 'android';
 
   protected readonly display = computed(() => this.value().trim());
 
-  protected readonly monthLabel = computed(() => {
-    const c = this.cursor();
-    return `${MONTHS_ES[c.getMonth()]} ${c.getFullYear()}`;
+  protected readonly triggerCaption = computed(() => {
+    switch (this.mode()) {
+      case 'time':
+        return 'Abrí el reloj del sistema';
+      case 'datetime':
+        return 'Calendario y hora del sistema';
+      default:
+        return 'Calendario del sistema';
+    }
   });
 
-  protected readonly dayCells = computed((): DayCell[] => {
-    const c = this.cursor();
-    const year = c.getFullYear();
-    const month = c.getMonth();
-    const first = new Date(year, month, 1);
-    // Monday-first: JS getDay() Sun=0 → shift
-    const startPad = (first.getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const selected = this.selectedDay();
-    const todayIso = toLocalIsoDate(new Date());
-    const cells: DayCell[] = [];
-    for (let i = 0; i < startPad; i++) {
-      cells.push({
-        key: `e-${i}`,
-        day: null,
-        isoDate: null,
-        inMonth: false,
-        selected: false,
-        today: false,
-      });
+  protected readonly iosTitle = computed(() => {
+    if (this.mode() === 'time' || this.iosStep() === 'time') {
+      return 'Elegí la hora';
     }
-    for (let d = 1; d <= daysInMonth; d++) {
-      const date = new Date(year, month, d);
-      const iso = toLocalIsoDate(date);
-      const isSelected =
-        selected != null && toLocalIsoDate(selected) === iso;
-      cells.push({
-        key: iso,
-        day: d,
-        isoDate: iso,
-        inMonth: true,
-        selected: isSelected,
-        today: iso === todayIso,
-      });
-    }
-    while (cells.length % 7 !== 0) {
-      cells.push({
-        key: `t-${cells.length}`,
-        day: null,
-        isoDate: null,
-        inMonth: false,
-        selected: false,
-        today: false,
-      });
-    }
-    return cells;
+    return 'Elegí la fecha';
   });
 
-  protected pad(n: number): string {
-    return n < 10 ? `0${n}` : String(n);
-  }
+  protected readonly iosPickerMode = computed(() => {
+    if (this.mode() === 'datetime') {
+      return this.iosStep() === 'time' ? 'time' : 'date';
+    }
+    return this.mode();
+  });
 
   protected open(): void {
-    this.hydrateFromValue();
-    this.step.set('date');
-    this.openPicker.set(true);
-  }
-
-  protected close(): void {
-    this.openPicker.set(false);
-  }
-
-  private hydrateFromValue(): void {
-    const raw = this.value().trim();
-    let d: Date | null = null;
-    if (this.mode() === 'datetime' && raw) {
-      const iso = parseFriendlyDateTime(raw);
-      if (iso) {
-        d = new Date(iso);
-      }
-    } else if (raw) {
-      const iso = parseFriendlyDate(raw);
-      if (iso) {
-        d = new Date(iso);
-      }
-    }
-    if (!d || Number.isNaN(d.getTime())) {
-      d = new Date();
-      d.setHours(10, 0, 0, 0);
-    }
-    this.cursor.set(startOfDay(d));
-    this.selectedDay.set(startOfDay(d));
-    this.hour.set(d.getHours());
-    this.minute.set(Math.round(d.getMinutes() / 5) * 5 % 60);
-  }
-
-  protected prevMonth(): void {
-    const c = this.cursor();
-    this.cursor.set(new Date(c.getFullYear(), c.getMonth() - 1, 1));
-  }
-
-  protected nextMonth(): void {
-    const c = this.cursor();
-    this.cursor.set(new Date(c.getFullYear(), c.getMonth() + 1, 1));
-  }
-
-  protected selectDay(iso: string): void {
-    const [y, m, d] = iso.split('-').map(Number);
-    this.selectedDay.set(new Date(y, m - 1, d));
-  }
-
-  protected confirmDate(): void {
-    const sel = this.selectedDay();
-    if (!sel) {
+    const current = parseValue(this.value(), this.mode());
+    if (this.isAndroid) {
+      void this.openAndroid(current);
       return;
     }
-    if (this.mode() === 'datetime') {
-      this.step.set('time');
+    this.iosDraft.set(current);
+    this.iosStep.set(this.mode() === 'time' ? 'time' : 'date');
+    this.iosOpen.set(true);
+  }
+
+  protected closeIos(): void {
+    this.iosOpen.set(false);
+  }
+
+  protected onIosChange(event: { nativeEvent: { timestamp: number } }): void {
+    this.iosDraft.set(new Date(event.nativeEvent.timestamp));
+  }
+
+  protected confirmIos(): void {
+    const draft = this.iosDraft();
+    if (this.mode() === 'datetime' && this.iosStep() === 'date') {
+      this.iosStep.set('time');
       return;
     }
-    const friendly = toFriendlyDate(sel.toISOString());
-    // Prefer local construction to avoid UTC shift from midday ISO
-    const local = `${this.pad(sel.getDate())}/${this.pad(sel.getMonth() + 1)}/${sel.getFullYear()}`;
-    this.value.set(local || friendly);
-    this.changed.emit(this.value());
-    this.close();
+    this.commit(draft);
+    this.closeIos();
   }
 
-  protected bumpHour(delta: number): void {
-    this.hour.set((this.hour() + delta + 24) % 24);
-  }
-
-  protected bumpMinute(delta: number): void {
-    let m = this.minute() + delta;
-    while (m < 0) {
-      m += 60;
-    }
-    this.minute.set(m % 60);
-  }
-
-  protected confirmDateTime(): void {
-    const sel = this.selectedDay();
-    if (!sel) {
+  private async openAndroid(current: Date): Promise<void> {
+    const mode = this.mode();
+    if (mode === 'date') {
+      this.openAndroidDialog('date', current, (picked) => this.commit(picked));
       return;
     }
-    const composed = new Date(
-      sel.getFullYear(),
-      sel.getMonth(),
-      sel.getDate(),
-      this.hour(),
-      this.minute(),
-      0,
-      0,
-    );
-    const local = `${this.pad(composed.getDate())}/${this.pad(composed.getMonth() + 1)}/${composed.getFullYear()} ${this.pad(composed.getHours())}:${this.pad(composed.getMinutes())}`;
-    this.value.set(local || toFriendlyDateTime(composed.toISOString()));
-    this.changed.emit(this.value());
-    this.close();
+    if (mode === 'time') {
+      this.openAndroidDialog('time', current, (picked) => this.commit(picked));
+      return;
+    }
+    // datetime: date dialog, then time dialog
+    this.openAndroidDialog('date', current, (datePicked) => {
+      this.openAndroidDialog('time', datePicked, (timePicked) => {
+        const merged = new Date(
+          datePicked.getFullYear(),
+          datePicked.getMonth(),
+          datePicked.getDate(),
+          timePicked.getHours(),
+          timePicked.getMinutes(),
+          0,
+          0,
+        );
+        this.commit(merged);
+      });
+    });
+  }
+
+  private openAndroidDialog(
+    mode: 'date' | 'time',
+    value: Date,
+    onPicked: (d: Date) => void,
+  ): void {
+    // Lazy require: a static import pulls Flow sources that Vitest/Node cannot parse.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { DateTimePickerAndroid } = require('@react-native-community/datetimepicker') as {
+      DateTimePickerAndroid: {
+        open: (props: {
+          value: Date;
+          mode: 'date' | 'time';
+          display: string;
+          is24Hour: boolean;
+          positiveButton: { label: string; textColor: string };
+          negativeButton: { label: string; textColor: string };
+          onChange: (event: { type: string }, date?: Date) => void;
+        }) => void;
+      };
+    };
+    DateTimePickerAndroid.open({
+      value,
+      mode,
+      display: 'default',
+      is24Hour: true,
+      positiveButton: { label: 'Listo', textColor: '#F2A04A' },
+      negativeButton: { label: 'Cancelar', textColor: '#B8B5AE' },
+      onChange: (event, date) => {
+        if (event.type !== 'set' || !date) {
+          return;
+        }
+        onPicked(date);
+      },
+    });
+  }
+
+  private commit(d: Date): void {
+    let next = '';
+    switch (this.mode()) {
+      case 'time':
+        next = toLocalTimeString(d);
+        break;
+      case 'datetime':
+        next = toLocalDateTimeString(d) || toFriendlyDateTime(d.toISOString());
+        break;
+      default:
+        next = toLocalDateString(d) || toFriendlyDate(d.toISOString());
+        break;
+    }
+    this.value.set(next);
+    this.changed.emit(next);
   }
 }

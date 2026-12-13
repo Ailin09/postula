@@ -113,8 +113,8 @@ export class UiButton {
       return;
     }
     Animated.timing(this.scale, {
-      toValue: 0.94,
-      duration: 120,
+      toValue: 0.92,
+      duration: 100,
       easing: Easing.out(Easing.quad),
       useNativeDriver: true,
     }).start();

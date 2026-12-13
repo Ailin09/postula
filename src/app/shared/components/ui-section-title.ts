@@ -1,18 +1,35 @@
 import { Component, input } from '@angular/core';
-import { Text } from '@ng-native/components';
+import { Text, View } from '@ng-native/components';
 
 @Component({
   selector: 'ui-section-title',
-  imports: [Text],
-  template: `<text class="section">{{ label() }}</text>`,
+  imports: [Text, View],
+  template: `
+    <view class="wrap">
+      <text class="label">{{ label() }}</text>
+      <view class="rule" />
+    </view>
+  `,
   styles: `
-    .section {
+    :host {
+      align-self: stretch;
+      margin-top: 6px;
+    }
+    .wrap {
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .label {
       color: #f6f1e8;
-      font-size: 18px;
+      font-size: 13px;
       font-weight: 700;
-      margin-top: 16px;
-      margin-bottom: 4px;
-      letter-spacing: 0.2px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .rule {
+      height: 1px;
+      background-color: #3a3c41;
+      align-self: stretch;
     }
   `,
 })

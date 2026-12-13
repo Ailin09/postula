@@ -79,10 +79,10 @@ import { UiStatusChip } from './ui-status-chip.ts';
     .row {
       flex-direction: row;
       align-items: center;
-      min-height: 72px;
-      padding: 14px 12px 14px 0;
-      border-radius: 12px;
-      background-color: #292b30;
+      min-height: 80px;
+      padding: 16px 14px 16px 0;
+      border-radius: 16px;
+      background-color: #2a2c31;
       border-width: 1px;
       border-color: #3a3c41;
       overflow: hidden;
@@ -91,23 +91,25 @@ import { UiStatusChip } from './ui-status-chip.ts';
       width: 4px;
       align-self: stretch;
       background-color: #f2a04a;
-      margin-right: 12px;
-      border-top-left-radius: 12px;
-      border-bottom-left-radius: 12px;
+      margin-right: 14px;
+      border-top-left-radius: 16px;
+      border-bottom-left-radius: 16px;
     }
     .body {
       flex: 1;
-      gap: 4px;
+      gap: 5px;
       padding-right: 8px;
     }
     .title {
       color: #f6f1e8;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
+      letter-spacing: -0.2px;
     }
     .meta {
       color: #b8b5ae;
       font-size: 14px;
+      line-height: 20px;
     }
     .accent {
       color: #f2a04a;

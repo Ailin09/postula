@@ -50,7 +50,7 @@ Al terminar:
 2. Descargá el **.apk**
 3. Pasalo al celular e instalalo (puede pedir “instalar apps desconocidas”)
 4. Abrí **POSTULA** (ícono de la app, no Expo Go)
-5. En Inicio → **Probar aviso en 15 s**
+5. Creá/editá una entrevista futura con recordatorio y dejá la app en segundo plano hasta el aviso
 
 ## Comandos cortos (después del primer setup)
 

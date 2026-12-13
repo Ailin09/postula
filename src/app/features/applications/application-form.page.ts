@@ -90,8 +90,8 @@ import {
               mode="date"
               [(value)]="appliedAt"
               [error]="errors()['appliedAt'] ?? ''"
-              hint="Opcional. Abrí el calendario para elegir el día."
-              placeholder="Elegí en el calendario"
+              hint="Opcional. Tocá para abrir el calendario del sistema."
+              placeholder="Elegí la fecha"
             />
             <ui-text-field
               label="Notas"

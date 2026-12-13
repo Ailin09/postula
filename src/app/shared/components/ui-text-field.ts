@@ -42,12 +42,12 @@ import { Text, TextInput, View } from '@ng-native/components';
       font-weight: 600;
     }
     .input {
-      min-height: 52px;
-      padding: 14px 14px;
-      border-radius: 12px;
+      min-height: 56px;
+      padding: 14px 16px;
+      border-radius: 14px;
       border-width: 1px;
       border-color: #3a3c41;
-      background-color: #292b30;
+      background-color: #2a2c31;
       color: #f6f1e8;
       font-size: 16px;
     }
