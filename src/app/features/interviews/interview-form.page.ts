@@ -5,6 +5,7 @@ import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/rout
 import { ApplicationRepository } from '../../core/repositories/application.repository.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import { GoogleCalendarService } from '../../core/services/google-calendar.service.ts';
+import { MailtoService } from '../../core/services/mailto.service.ts';
 import { WhatsAppShareService } from '../../core/services/whatsapp-share.service.ts';
 import type {
   InterviewInput,
@@ -24,6 +25,7 @@ import { UiCalendarButton } from '../../shared/components/ui-calendar-button.ts'
 import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-row.ts';
 import { UiDateField } from '../../shared/components/ui-date-field.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
+import { UiMailButton } from '../../shared/components/ui-mail-button.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
 import { UiWhatsAppShareButton } from '../../shared/components/ui-whatsapp-share-button.ts';
 import {
@@ -31,6 +33,7 @@ import {
   parseFriendlyDateTime,
   toFriendlyDateTime,
 } from '../../shared/utils/datetime.ts';
+import { buildInterviewMailDraft } from '../../shared/utils/mailto.ts';
 import {
   hasErrors,
   validateInterview,
@@ -49,6 +52,7 @@ import { buildInterviewWhatsAppMessage } from '../../shared/utils/whatsapp-share
     UiChoiceRow,
     UiDateField,
     UiFeedback,
+    UiMailButton,
     UiTextField,
     UiWhatsAppShareButton,
     View,
@@ -129,6 +133,13 @@ import { buildInterviewWhatsAppMessage } from '../../shared/utils/whatsapp-share
               @if (calendarNote()) {
                 <ui-feedback kind="empty" title="Google Calendar" [message]="calendarNote()!" />
               }
+              <ui-mail-button
+                accessibilityLabel="Enviar por correo el resumen de esta entrevista"
+                (pressed)="sendMail()"
+              />
+              @if (mailNote()) {
+                <ui-feedback kind="empty" title="Correo" [message]="mailNote()!" />
+              }
             }
 
             <ui-button
@@ -176,6 +187,7 @@ export class InterviewFormPage implements OnInit {
   private readonly dialogs = inject(Dialogs);
   private readonly whatsapp = inject(WhatsAppShareService);
   private readonly calendar = inject(GoogleCalendarService);
+  private readonly mailto = inject(MailtoService);
 
   protected readonly applicationId = signal('');
   protected readonly scheduledAt = signal('');
@@ -188,6 +200,7 @@ export class InterviewFormPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly shareNote = signal<string | null>(null);
   protected readonly calendarNote = signal<string | null>(null);
+  protected readonly mailNote = signal<string | null>(null);
   protected readonly appChoices = signal<UiChoice[]>([]);
   protected readonly typeOptions = [
     { value: 'rrhh', label: 'RRHH' },
@@ -255,6 +268,23 @@ export class InterviewFormPage implements OnInit {
     });
     await this.whatsapp.share(message);
     this.shareNote.set(this.whatsapp.lastResult());
+  }
+
+  protected async sendMail(): Promise<void> {
+    this.mailNote.set(null);
+    const appId = this.applicationId();
+    const app = appId ? await this.applicationsRepo.getById(appId) : null;
+    const type = this.interviewType() as InterviewType;
+    const modality = this.modality() as InterviewModality;
+    const draft = buildInterviewMailDraft({
+      company: app?.company ?? '—',
+      position: app?.position ?? '—',
+      interviewTypeLabel: interviewTypeLabels[type] ?? type,
+      modalityLabel: interviewModalityLabels[modality] ?? modality,
+      scheduledAtFriendly: this.scheduledAt().trim() || '—',
+    });
+    await this.mailto.openDraft(draft);
+    this.mailNote.set(this.mailto.lastResult());
   }
 
   protected async addToGoogleCalendar(): Promise<void> {
