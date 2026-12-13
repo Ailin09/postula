@@ -15,11 +15,11 @@ import {
 } from '../../shared/models/reminder-presets.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-row.ts';
+import { UiDateField } from '../../shared/components/ui-date-field.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
 import {
   defaultFriendlyInterviewSlot,
-  friendlyDateTimeHint,
   parseFriendlyDateTime,
   toFriendlyDateTime,
 } from '../../shared/utils/datetime.ts';
@@ -37,6 +37,7 @@ import {
     TabSafeAreaView,
     UiButton,
     UiChoiceRow,
+    UiDateField,
     UiFeedback,
     UiTextField,
     View,
@@ -65,12 +66,13 @@ import {
               [options]="appChoices()"
               [(value)]="applicationId"
             />
-            <ui-text-field
+            <ui-date-field
               label="Fecha y hora"
+              mode="datetime"
               [(value)]="scheduledAt"
               [error]="errors()['scheduledAt'] ?? ''"
-              [hint]="dateTimeHint"
-              placeholder="DD/MM/AAAA HH:mm"
+              hint="Abrí el calendario y después elegí la hora."
+              placeholder="Elegí fecha y hora"
             />
             <ui-choice-row label="Tipo" [options]="typeOptions" [(value)]="interviewType" />
             <ui-choice-row label="Modalidad" [options]="modalityOptions" [(value)]="modality" />
@@ -155,8 +157,6 @@ export class InterviewFormPage implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
   protected readonly appChoices = signal<UiChoice[]>([]);
-  protected readonly dateTimeHint = friendlyDateTimeHint;
-
   protected readonly typeOptions = [
     { value: 'rrhh', label: 'RRHH' },
     { value: 'tecnica', label: 'Técnica' },

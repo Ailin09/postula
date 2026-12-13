@@ -3,14 +3,19 @@
     "name": "POSTULA",
     "slug": "postula",
     "version": "1.0.0",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification"]
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
       }
     },
     "android": {
@@ -23,7 +28,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["VIBRATE", "POST_NOTIFICATIONS"]
+      "permissions": [
+        "VIBRATE",
+        "POST_NOTIFICATIONS"
+      ]
     },
     "scheme": "postula",
     "extra": {
@@ -40,6 +48,15 @@
           "icon": "./assets/icon.png",
           "color": "#F2A04A",
           "defaultChannel": "postula-interview-reminders"
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#17191D",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
         }
       ]
     ]

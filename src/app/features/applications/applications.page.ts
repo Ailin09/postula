@@ -4,9 +4,11 @@ import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/rout
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
 import type { ApplicationStatus } from '../../shared/models/application-status.ts';
 import { allApplicationStatuses } from '../../shared/models/status-meta.ts';
+import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
 import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
+import { UiEnter } from '../../shared/components/ui-enter.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
@@ -19,9 +21,11 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
     NativeHeader,
     ScrollView,
     TabSafeAreaView,
+    UiAssistantLoading,
     UiButton,
     UiCard,
     UiChoiceRow,
+    UiEnter,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
@@ -33,10 +37,12 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
     <tab-safe-area-view class="screen" [edges]="['bottom']">
       <scroll-view class="scroll" keyboardShouldPersistTaps="handled">
         <view class="body">
-          <ui-page-header
-            title="Postulaciones"
-            description="Buscá, filtrá y abrí cada oportunidad."
-          />
+          <ui-enter>
+            <ui-page-header
+              title="Postulaciones"
+              description="Buscá, filtrá y abrí cada oportunidad."
+            />
+          </ui-enter>
 
           <ui-button
             label="Nueva postulación"
@@ -61,7 +67,10 @@ import { statusMeta } from '../../shared/models/status-meta.ts';
           <ui-button label="Aplicar filtro" variant="secondary" (pressed)="applyStatus()" />
 
           @if (store.loading()) {
-            <ui-feedback kind="loading" title="Cargando postulaciones" />
+            <ui-assistant-loading
+              title="Cargando postulaciones"
+              message="Un momento, estoy ordenando tu lista…"
+            />
           } @else if (store.error()) {
             <ui-feedback kind="error" title="Error" [message]="store.error()!" />
           } @else if (store.applications().length === 0) {

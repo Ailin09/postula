@@ -7,10 +7,12 @@
  */
 export const postulaTokens = {
   background: '#17191D',
-  surface: '#292B30',
-  surfaceSecondary: '#34363C',
+  /** Slightly warmer than pure charcoal so amber accents read softer. */
+  surface: '#2A2C31',
+  surfaceSecondary: '#35373D',
   text: '#F6F1E8',
   textSecondary: '#B8B5AE',
+  /** Amber — primary brand accent; keep hex in styles (AN forbids CSS vars from imports). */
   accent: '#F2A04A',
   success: '#66B58A',
   alert: '#E47777',

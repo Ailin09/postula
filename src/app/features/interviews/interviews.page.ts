@@ -7,8 +7,10 @@ import {
   interviewTypeLabels,
 } from '../../shared/models/interview.ts';
 import { formatReminderLabel } from '../../shared/models/reminder-presets.ts';
+import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
+import { UiEnter } from '../../shared/components/ui-enter.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
@@ -20,8 +22,10 @@ import { formatDateTime } from '../../shared/utils/format.ts';
     NativeHeader,
     ScrollView,
     TabSafeAreaView,
+    UiAssistantLoading,
     UiButton,
     UiCard,
+    UiEnter,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
@@ -32,10 +36,12 @@ import { formatDateTime } from '../../shared/utils/format.ts';
     <tab-safe-area-view class="screen" [edges]="['bottom']">
       <scroll-view class="scroll">
         <view class="body">
-          <ui-page-header
-            title="Agenda"
-            description="Entrevistas por fecha, con avisos claros."
-          />
+          <ui-enter>
+            <ui-page-header
+              title="Agenda"
+              description="Entrevistas por fecha, con avisos claros."
+            />
+          </ui-enter>
 
           <ui-button
             label="Nueva entrevista"
@@ -44,7 +50,10 @@ import { formatDateTime } from '../../shared/utils/format.ts';
           />
 
           @if (store.loading()) {
-            <ui-feedback kind="loading" title="Cargando agenda" />
+            <ui-assistant-loading
+              title="Cargando agenda"
+              message="Un momento, estoy armando tus entrevistas…"
+            />
           } @else if (store.error()) {
             <ui-feedback kind="error" title="Error" [message]="store.error()!" />
           } @else {

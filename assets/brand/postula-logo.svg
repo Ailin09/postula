@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320" role="img" aria-label="POSTULA">
+  <rect width="240" height="320" fill="#17191D"/>
+  <!-- Document + path -->
+  <path fill="#F6F1E8" d="
+    M78 36
+    H152
+    L176 60
+    V148
+    C176 168 168 178 152 186
+    C136 194 122 206 118 224
+    C114 242 122 258 138 268
+    C128 272 116 270 108 260
+    C96 246 92 228 98 210
+    C104 192 118 178 128 168
+    C140 156 148 146 148 132
+    V88
+    H78
+    Z
+  "/>
+  <!-- Dog-ear -->
+  <path fill="#B8B5AE" d="M152 36 V60 H176 Z"/>
+  <!-- Checklist marks -->
+  <circle cx="96" cy="78" r="5" fill="#F2A04A"/>
+  <rect x="108" y="75" width="36" height="6" rx="2" fill="#F2A04A"/>
+  <circle cx="96" cy="98" r="5" fill="#F2A04A"/>
+  <rect x="108" y="95" width="28" height="6" rx="2" fill="#F2A04A"/>
+  <circle cx="96" cy="118" r="5" fill="#F2A04A"/>
+  <rect x="108" y="115" width="32" height="6" rx="2" fill="#F2A04A"/>
+  <!-- Map pin -->
+  <path fill="#F2A04A" d="
+    M168 214
+    C168 200 156 190 142 190
+    C128 190 116 200 116 214
+    C116 232 142 262 142 262
+    C142 262 168 232 168 214
+    Z
+  "/>
+  <circle cx="142" cy="214" r="10" fill="#F6F1E8"/>
+  <!-- Wordmark -->
+  <text
+    x="120"
+    y="300"
+    text-anchor="middle"
+    fill="#F6F1E8"
+    font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="28"
+    font-weight="600"
+    letter-spacing="6"
+  >POSTULA</text>
+</svg>

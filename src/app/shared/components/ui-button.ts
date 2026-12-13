@@ -46,6 +46,11 @@ export type UiButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
       justify-content: center;
       border-width: 2px;
       border-color: transparent;
+      transition: opacity 160ms ease-out, transform 160ms ease-out;
+    }
+    .btn:active {
+      opacity: 0.88;
+      transform: scale(0.985);
     }
     .primary {
       background-color: #f2a04a;

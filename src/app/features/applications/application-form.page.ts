@@ -7,13 +7,10 @@ import type { JobApplicationInput } from '../../shared/models/job-application.ts
 import { allApplicationStatuses, statusMeta } from '../../shared/models/status-meta.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
+import { UiDateField } from '../../shared/components/ui-date-field.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
-import {
-  friendlyDateHint,
-  parseFriendlyDate,
-  toFriendlyDate,
-} from '../../shared/utils/datetime.ts';
+import { parseFriendlyDate, toFriendlyDate } from '../../shared/utils/datetime.ts';
 import { normalizeSalary } from '../../shared/utils/patterns.ts';
 import {
   hasErrors,
@@ -29,6 +26,7 @@ import {
     TabSafeAreaView,
     UiButton,
     UiChoiceRow,
+    UiDateField,
     UiFeedback,
     UiTextField,
     View,
@@ -87,12 +85,13 @@ import {
               [options]="statusOptions"
               [(value)]="status"
             />
-            <ui-text-field
+            <ui-date-field
               label="Fecha de postulación"
+              mode="date"
               [(value)]="appliedAt"
               [error]="errors()['appliedAt'] ?? ''"
-              [hint]="'Opcional. ' + dateHint"
-              placeholder="DD/MM/AAAA"
+              hint="Opcional. Abrí el calendario para elegir el día."
+              placeholder="Elegí en el calendario"
             />
             <ui-text-field
               label="Notas"
@@ -157,8 +156,6 @@ export class ApplicationFormPage implements OnInit {
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly dateHint = friendlyDateHint;
-
   protected readonly workModeOptions = [
     { value: 'remote', label: 'Remoto' },
     { value: 'hybrid', label: 'Híbrido' },

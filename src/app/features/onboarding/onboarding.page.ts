@@ -1,19 +1,37 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { SafeAreaProvider, SafeAreaView, Text, View } from '@ng-native/components';
-import { UiButton } from '../../shared/components/ui-button.ts';
+import { NgIcon } from '@ng-native/icons';
 import { OnboardingService } from '../../core/services/onboarding.service.ts';
+import { postulaMarkSvg } from '../../shared/brand/postula-mark.ts';
+import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
+import { UiButton } from '../../shared/components/ui-button.ts';
+import { UiEnter } from '../../shared/components/ui-enter.ts';
 
 @Component({
   selector: 'app-onboarding-page',
-  imports: [SafeAreaProvider, SafeAreaView, Text, UiButton, View],
+  imports: [
+    NgIcon,
+    SafeAreaProvider,
+    SafeAreaView,
+    Text,
+    UiAssistantLoading,
+    UiButton,
+    UiEnter,
+    View,
+  ],
   template: `
     <safe-area-provider class="fill">
       <safe-area-view class="fill" [edges]="['top', 'bottom']">
         <view class="body">
-          <text class="brand">POSTULA</text>
-          <text class="title">{{ slides[step()].title }}</text>
-          <text class="copy">{{ slides[step()].body }}</text>
+          <ui-enter>
+            <view class="brand-row" accessibilityRole="header" accessibilityLabel="POSTULA">
+              <ng-icon [svg]="mark" [size]="40" color="#F6F1E8" />
+              <text class="brand">POSTULA</text>
+            </view>
+            <text class="title">{{ slides[step()].title }}</text>
+            <text class="copy">{{ slides[step()].body }}</text>
+          </ui-enter>
 
           <view class="dots" accessibilityRole="text" [accessibilityLabel]="'Paso ' + (step() + 1) + ' de 3'">
             @for (s of slides; track s.title; let i = $index) {
@@ -35,7 +53,10 @@ import { OnboardingService } from '../../core/services/onboarding.service.ts';
           }
 
           @if (busy()) {
-            <text class="hint">Preparando…</text>
+            <ui-assistant-loading
+              title="Preparando POSTULA"
+              message="Un momento, armando tu espacio…"
+            />
           }
           @if (error()) {
             <text class="error">{{ error() }}</text>
@@ -56,11 +77,17 @@ import { OnboardingService } from '../../core/services/onboarding.service.ts';
       padding: 32px 20px;
       justify-content: center;
     }
+    .brand-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 4px;
+    }
     .brand {
       color: var(--postula-accent, #f2a04a);
-      font-size: 12px;
+      font-size: 18px;
       font-weight: 700;
-      letter-spacing: 2px;
+      letter-spacing: 3px;
     }
     .title {
       color: var(--postula-text, #f6f1e8);
@@ -89,10 +116,6 @@ import { OnboardingService } from '../../core/services/onboarding.service.ts';
       background-color: var(--postula-accent, #f2a04a);
       width: 18px;
     }
-    .hint {
-      color: var(--postula-text-secondary, #b8b5ae);
-      font-size: 14px;
-    }
     .error {
       color: var(--postula-alert, #e47777);
       font-size: 14px;
@@ -104,6 +127,7 @@ export class OnboardingPage {
   private readonly onboarding = inject(OnboardingService);
   private readonly router = inject(Router);
 
+  protected readonly mark = postulaMarkSvg;
   protected readonly step = signal(0);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);

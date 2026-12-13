@@ -21,8 +21,8 @@ import { NativeStackOutlet } from '@ng-native/router';
     :host {
       flex: 1;
       --postula-bg: #17191d;
-      --postula-surface: #292b30;
-      --postula-surface-secondary: #34363c;
+      --postula-surface: #2a2c31;
+      --postula-surface-secondary: #35373d;
       --postula-text: #f6f1e8;
       --postula-text-secondary: #b8b5ae;
       --postula-accent: #f2a04a;

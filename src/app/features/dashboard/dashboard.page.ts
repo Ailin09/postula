@@ -3,8 +3,10 @@ import { ScrollView, Text, View } from '@ng-native/components';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { InterviewReminderService } from '../../core/services/interview-reminder.service.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { UiAssistantLoading } from '../../shared/components/ui-assistant-loading.ts';
 import { UiButton } from '../../shared/components/ui-button.ts';
 import { UiCard } from '../../shared/components/ui-card.ts';
+import { UiEnter } from '../../shared/components/ui-enter.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiPageHeader } from '../../shared/components/ui-page-header.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
@@ -22,8 +24,10 @@ import {
     ScrollView,
     TabSafeAreaView,
     Text,
+    UiAssistantLoading,
     UiButton,
     UiCard,
+    UiEnter,
     UiFeedback,
     UiPageHeader,
     UiSectionTitle,
@@ -34,13 +38,18 @@ import {
     <tab-safe-area-view class="screen" [edges]="['bottom']">
       <scroll-view class="scroll">
         <view class="body">
-          <ui-page-header
-            [title]="greeting"
-            description="Tu búsqueda laboral, bajo control."
-          />
+          <ui-enter>
+            <ui-page-header
+              [title]="greeting"
+              description="Tu búsqueda laboral, bajo control."
+            />
+          </ui-enter>
 
           @if (store.loading()) {
-            <ui-feedback kind="loading" title="Cargando resumen" message="Un segundo…" />
+            <ui-assistant-loading
+              title="Cargando resumen"
+              message="Un momento, estoy preparando tu inicio…"
+            />
           } @else if (store.error()) {
             <ui-feedback kind="error" title="No se pudo cargar" [message]="store.error()!" />
             <ui-button label="Reintentar" variant="secondary" (pressed)="store.refreshAll()" />
