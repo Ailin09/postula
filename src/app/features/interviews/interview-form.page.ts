@@ -4,10 +4,15 @@ import { Dialogs } from '@ng-native/device';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { ApplicationRepository } from '../../core/repositories/application.repository.ts';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { WhatsAppShareService } from '../../core/services/whatsapp-share.service.ts';
 import type {
   InterviewInput,
   InterviewModality,
   InterviewType,
+} from '../../shared/models/interview.ts';
+import {
+  interviewModalityLabels,
+  interviewTypeLabels,
 } from '../../shared/models/interview.ts';
 import {
   reminderPresetChoices,
@@ -18,6 +23,7 @@ import { UiChoiceRow, type UiChoice } from '../../shared/components/ui-choice-ro
 import { UiDateField } from '../../shared/components/ui-date-field.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiTextField } from '../../shared/components/ui-text-field.ts';
+import { UiWhatsAppShareButton } from '../../shared/components/ui-whatsapp-share-button.ts';
 import {
   defaultFriendlyInterviewSlot,
   parseFriendlyDateTime,
@@ -27,6 +33,7 @@ import {
   hasErrors,
   validateInterview,
 } from '../../shared/utils/validation.ts';
+import { buildInterviewWhatsAppMessage } from '../../shared/utils/whatsapp-share.ts';
 
 @Component({
   selector: 'app-interview-form-page',
@@ -40,6 +47,7 @@ import {
     UiDateField,
     UiFeedback,
     UiTextField,
+    UiWhatsAppShareButton,
     View,
   ],
   template: `
@@ -103,6 +111,16 @@ import {
               <ui-feedback kind="success" title="Listo" [message]="store.success()!" />
             }
 
+            @if (id()) {
+              <ui-whatsapp-share-button
+                accessibilityLabel="Compartir esta entrevista por WhatsApp"
+                (pressed)="shareWhatsApp()"
+              />
+              @if (shareNote()) {
+                <ui-feedback kind="empty" title="WhatsApp" [message]="shareNote()!" />
+              }
+            }
+
             <ui-button
               [label]="saving() ? 'Guardando…' : 'Guardar'"
               variant="primary"
@@ -146,6 +164,7 @@ export class InterviewFormPage implements OnInit {
   protected readonly nav = inject(NativeNavigation);
   private readonly applicationsRepo = inject(ApplicationRepository);
   private readonly dialogs = inject(Dialogs);
+  private readonly whatsapp = inject(WhatsAppShareService);
 
   protected readonly applicationId = signal('');
   protected readonly scheduledAt = signal('');
@@ -156,6 +175,7 @@ export class InterviewFormPage implements OnInit {
   protected readonly notes = signal('');
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly saving = signal(false);
+  protected readonly shareNote = signal<string | null>(null);
   protected readonly appChoices = signal<UiChoice[]>([]);
   protected readonly typeOptions = [
     { value: 'rrhh', label: 'RRHH' },
@@ -206,6 +226,23 @@ export class InterviewFormPage implements OnInit {
     this.meetingUrl.set(interview.meetingUrl ?? '');
     this.reminderMinutes.set(snapReminderPreset(interview.reminderMinutes));
     this.notes.set(interview.notes ?? '');
+  }
+
+  protected async shareWhatsApp(): Promise<void> {
+    this.shareNote.set(null);
+    const appId = this.applicationId();
+    const app = appId ? await this.applicationsRepo.getById(appId) : null;
+    const type = this.interviewType() as InterviewType;
+    const modality = this.modality() as InterviewModality;
+    const message = buildInterviewWhatsAppMessage({
+      company: app?.company ?? '—',
+      position: app?.position ?? '—',
+      interviewTypeLabel: interviewTypeLabels[type] ?? type,
+      modalityLabel: interviewModalityLabels[modality] ?? modality,
+      scheduledAtFriendly: this.scheduledAt().trim() || '—',
+    });
+    await this.whatsapp.share(message);
+    this.shareNote.set(this.whatsapp.lastResult());
   }
 
   protected async save(): Promise<void> {

@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from '@ng-native/components';
 import { Dialogs } from '@ng-native/device';
 import { NativeHeader, NativeNavigation, TabSafeAreaView } from '@ng-native/router';
 import { JobSearchStore } from '../../core/services/job-search.store.ts';
+import { WhatsAppShareService } from '../../core/services/whatsapp-share.service.ts';
 import type { ApplicationStatus } from '../../shared/models/application-status.ts';
 import type {
   ApplicationStatusHistoryEntry,
@@ -19,7 +20,9 @@ import { UiChoiceRow } from '../../shared/components/ui-choice-row.ts';
 import { UiFeedback } from '../../shared/components/ui-feedback.ts';
 import { UiSectionTitle } from '../../shared/components/ui-section-title.ts';
 import { UiStatusChip } from '../../shared/components/ui-status-chip.ts';
+import { UiWhatsAppShareButton } from '../../shared/components/ui-whatsapp-share-button.ts';
 import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
+import { buildApplicationWhatsAppMessage } from '../../shared/utils/whatsapp-share.ts';
 
 @Component({
   selector: 'app-application-detail-page',
@@ -33,6 +36,7 @@ import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
     UiFeedback,
     UiSectionTitle,
     UiStatusChip,
+    UiWhatsAppShareButton,
     View,
   ],
   template: `
@@ -66,6 +70,15 @@ import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
             <text class="meta">URL: {{ app()!.jobUrl || '—' }}</text>
             <text class="meta">Postulada: {{ formatDateTime(app()!.appliedAt) }}</text>
             <text class="meta">Notas: {{ app()!.notes || '—' }}</text>
+
+            <ui-section-title label="Compartir" />
+            <ui-whatsapp-share-button
+              accessibilityLabel="Compartir esta postulación por WhatsApp"
+              (pressed)="shareWhatsApp()"
+            />
+            @if (shareNote()) {
+              <ui-feedback kind="empty" title="WhatsApp" [message]="shareNote()!" />
+            }
 
             <ui-section-title label="Cambiar estado" />
             <ui-choice-row
@@ -135,8 +148,8 @@ import { formatDateTime, workModeLabels } from '../../shared/utils/format.ts';
       background-color: var(--postula-bg, #17191d);
     }
     .body {
-      gap: 12px;
-      padding: 16px 16px 40px;
+      gap: 14px;
+      padding: 20px 18px 48px;
     }
     .company {
       color: var(--postula-text, #f6f1e8);
@@ -166,12 +179,14 @@ export class ApplicationDetailPage implements OnInit {
   protected readonly store = inject(JobSearchStore);
   protected readonly nav = inject(NativeNavigation);
   private readonly dialogs = inject(Dialogs);
+  private readonly whatsapp = inject(WhatsAppShareService);
 
   protected readonly app = signal<JobApplication | null>(null);
   protected readonly history = signal<ApplicationStatusHistoryEntry[]>([]);
   protected readonly interviews = signal<Interview[]>([]);
   protected readonly loading = signal(true);
   protected readonly nextStatus = signal('applied');
+  protected readonly shareNote = signal<string | null>(null);
 
   protected readonly formatDateTime = formatDateTime;
   protected readonly workModeLabels = workModeLabels;
@@ -201,6 +216,22 @@ export class ApplicationDetailPage implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  protected async shareWhatsApp(): Promise<void> {
+    const current = this.app();
+    if (!current) {
+      return;
+    }
+    this.shareNote.set(null);
+    const message = buildApplicationWhatsAppMessage({
+      company: current.company,
+      position: current.position,
+      statusLabel: statusMeta(current.status).label,
+      appliedAtFriendly: formatDateTime(current.appliedAt),
+    });
+    await this.whatsapp.share(message);
+    this.shareNote.set(this.whatsapp.lastResult());
   }
 
   protected async saveStatus(): Promise<void> {
